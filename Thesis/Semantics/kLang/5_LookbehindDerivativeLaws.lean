@@ -22,14 +22,14 @@ theorem derLB_empty (a : α) : derLB a (∅ : kLang α n) ≐ (∅ : kLang α (n
 theorem derLB_unit (a : α) : derLB a (I : kLang α n) ≐ (I - ↑₃ I : kLang α (n.succ)) := by
   intro w
   match w with
-  | .left _ _ _ => simp [kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.laStep, kOperators.unit, Operators.complement, Operators.laStep, Operators.unit, Word.word_steps]
+  | .left _ _ _ => simp [complement, kDerivatives.derLB, Derivatives.derLB, kOperators.laStep, kOperators.unit, Operators.complement, Operators.laStep, Operators.unit, Word.word_steps]
   | .middle mcount _ _ => cases mcount <;> simp [kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.laStep, kOperators.unit, toList, Operators.complement, Operators.laStep, Operators.unit, Word.word_steps]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.laStep, kOperators.unit, Operators.complement, Operators.laStep, Operators.unit, Word.word_steps]
 
 theorem derLB_top (a : α) : derLB a (T : kLang α n) ≐ (T - (↑₂ T ∪ ↑₃ T ) : kLang α (n.succ)) := by
   intro w
   match w with
-  | .left _ _ _ => simp [kOperators.union, kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.matchStep, kOperators.laStep, kOperators.top, Operators.union, Operators.complement, Operators.matchStep, Operators.laStep, Word.word_steps]
+  | .left _ _ _ => simp [union, kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.matchStep, kOperators.laStep, kOperators.top, Operators.union, Operators.complement, Operators.matchStep, Operators.laStep, Word.word_steps]
   | .middle mcount _ _ => cases mcount <;> simp [kOperators.union, kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.matchStep, kOperators.laStep, kOperators.top, Operators.union, Operators.complement, Operators.matchStep, Operators.laStep, Word.word_steps]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kOperators.union, kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.matchStep, kOperators.laStep, kOperators.top, Operators.union, Operators.complement, Operators.matchStep, Operators.laStep, Word.word_steps] <;> omega
 
@@ -53,7 +53,11 @@ theorem derLB_star (a : α) (l base : kLang α n) : derLB a (star l base) ≐ st
   exact derLBLaws.derLB_star a l.1 base.1
 
 theorem derLB_lb (a : α) (l : kLang α n) : derLB a (◁ l) ≐ ◁ (der a l) := by
-  exact derLBLaws.derLB_lb a l.1
+  intro w
+  match w with
+  | .left lb [] la => simp [kDerivatives.derLB, Derivatives.derLB, lookbehind, kDerivatives.der, Derivatives.der]
+  | .right 0 mc la => cases mc <;> simp [kDerivatives.derLB, Derivatives.derLB, lookbehind, kDerivatives.der, Derivatives.der]
+  | .left _ (_ :: _) _ | .middle 0 .. | .middle (_ + 1) .. | .right (_ + 1) .. => simp [kDerivatives.derLB, Derivatives.derLB, lookbehind, kDerivatives.der, Derivatives.der, toList]
 
 theorem derLB_la (a : α) (l : kLang α n) : derLB a (▷ l) ≐ ▷ (derLB a l) := by
   exact derLBLaws.derLB_la a l.1

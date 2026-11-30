@@ -16,15 +16,18 @@ open kStructuredWords
 open kOperators
 open Operators (star_help)
 
-theorem atom_iff {α} [DecidableEq α] (n : Nat) (ss : List Steps) (l : Lang α) (w : Word α) :
-    sem.atom n ss l w ↔ w.word_steps ≤ n ∧ ∃ s ∈ ss, sem.steps s l w := Iff.rfl
+theorem atom_iff {α} {n : Nat} (ss : List Steps) (hss : ∀ s ∈ ss, s.stepsSum ≤ n)
+    (l : kLang α 0) (w : Word α) :
+    sem.atom ss hss l w ↔ ∃ s, ∃ h : s ∈ ss, sem.steps s (hss s h) l w := Iff.rfl
 
-theorem atom_map_iff {α} [DecidableEq α] (n : Nat) (f : Steps → Steps) (ss : List Steps) (l : Lang α) (w : Word α) :
-    sem.atom n (ss.map f) l w ↔ w.word_steps ≤ n ∧ ∃ s ∈ ss, sem.steps (f s) l w := by
+theorem atom_map_iff {α} {n : Nat} (f : Steps → Steps) (ss : List Steps)
+    (hss : ∀ s ∈ ss.map f, s.stepsSum ≤ n) (l : kLang α 0) (w : Word α) :
+    sem.atom (ss.map f) hss l w ↔
+      ∃ s, ∃ h : s ∈ ss, sem.steps (f s) (hss (f s) (List.mem_map_of_mem h)) l w := by
   simp only [sem.atom]
   constructor
-  · rintro ⟨hb, t, ht, h⟩; obtain ⟨s, hs, rfl⟩ := List.mem_map.mp ht; exact ⟨hb, s, hs, h⟩
-  · rintro ⟨hb, s, hs, h⟩; exact ⟨hb, f s, List.mem_map.mpr ⟨s, hs, rfl⟩, h⟩
+  · rintro ⟨t, ht, h⟩; obtain ⟨s, hs, rfl⟩ := List.mem_map.mp ht; exact ⟨s, hs, h⟩
+  · rintro ⟨s, hs, h⟩; exact ⟨f s, List.mem_map_of_mem hs, h⟩
 
 
 
@@ -54,5 +57,9 @@ theorem star_congr {α} {l₁ l₂ b₁ b₂ : kLang α n} (hl : l₁ ≐ l₂) 
 
 @[simp] theorem symb_right {α} (a : α) (mc lac : Nat) (la : List α) :
     ¬ Operators.symb a (.right mc lac la) := by simp [Operators.symb]
+
+theorem sem_cast {α} [DecidableEq α] (e : m = k) (p : SRegex α m = SRegex α k)
+    (x : SRegex α k) (w : Word α) : (sem (Eq.mpr p x)).val w ↔ (sem x).val w := by
+  subst e; rfl
 
 end DerCorrectHelpers

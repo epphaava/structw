@@ -25,46 +25,79 @@ open kDerAccept
 open Steps
 
 -- Definition 5.1.2 (Matching algorithm).
-def findAllMatches [DecidableEq α] (r : Regex α) (w : List α) : List Steps :=
-  N (xD w (regexToSRegex r))
+def findAllMatches [DecidableEq α] (r : SRegex α n) (w : List α) : List Steps := N (xD w (r))
 
 
-theorem algorithm_correctness [DecidableEq α] (r : Regex α) (w : List α) (s : Steps) :
-    s ∈ findAllMatches r w ↔ nullable (xder w (sem (regexToSRegex r) 0)) s.m s.la := by
-  have hwf := wf_findAllMatches r w
-  have hx : ∀ u, xder w (sem (regexToSRegex r) 0) u ↔ sem (xD w (regexToSRegex r)) w.length u := by
-    intro u; exact (xder_correct w (regexToSRegex r) 0 u).trans (by rw [Nat.zero_add])
+theorem algorithm_correctness [DecidableEq α] (r : SRegex α n) (w : List α) (s : Steps) :
+    s ∈ findAllMatches r w ↔ nullable (xder w (sem r)) s.m s.la := by
+  have hx : ∀ u, xder w (sem r) u ↔ sem (xD w r) u := by
+    intro u; exact xder_correct w r u
   constructor
-  · intro h; exact (hx _).mpr ((N_correct _ _ hwf s).mpr h)
-  · intro hn; exact (N_correct _ _ hwf s).mp ((hx _).mp hn)
+  · intro h; exact (hx _).mpr ((N_correct _ s).mpr h)
+  · intro hn; exact (N_correct _ s).mp ((hx _).mp hn)
 
-theorem algorithm_correctness' [DecidableEq α] (r : Regex α) (w : List α) (s : Steps) :
-    s ∈ findAllMatches r w ↔ s.stepsSum ≤ w.length ∧ (sem (regexToSRegex r) 0) (wordToSWord w s) := by
-  refine (algorithm_correctness r w s).trans ?_
-  refine (xder_nullable_iff (sem (regexToSRegex r) 0) w s.m s.la).trans ?_
-  have hmk : ∀ a b c : List α, word_to_list (mk_word a b c) = a ++ b ++ c ∧ final_counts (mk_word a b c) = (b.length, c.length) := by
-    intro a b c; rcases a with _ | ⟨x, xs⟩ <;> rcases b with _ | ⟨y, ys⟩ <;> simp [mk_word, mk_mcount_word, word_to_list, Word.final_counts, toList]
-  obtain ⟨m, la⟩ := s
+theorem algorithm_correctness' [DecidableEq α] (r : SRegex α n) (w : List α) (s : Steps) : s ∈ findAllMatches r w ↔ (sem r) (wordToSWord w s) := by
+  refine (algorithm_correctness r w s).trans ((xder_nullable_iff (sem r) w s.m s.la).trans ?_)
+  have key : ∀ u, is_split w s.m s.la u ↔ u = wordToSWord w s := by
+    obtain ⟨m, la⟩ := s
+    intro u
+    constructor
+    · rintro ⟨rfl, hc⟩
+      match u with
+      | .left ⟨x, xs⟩ main la' =>
+        simp [final_counts] at hc; obtain ⟨rfl, rfl⟩ := hc
+        simp [wordToSWord, word_to_list, toList]
+        have e1 : min la'.length ((xs.length + (main.length + la'.length)) + 1) = la'.length := by omega
+        have e2 : @HSub.hSub Nat Nat Nat _ ((xs.length + (main.length + la'.length)) + 1) la'.length = (xs.length + main.length) + 1 := by omega
+        have e3 : min main.length ((xs.length + main.length) + 1) = main.length := by omega
+        have e4 : @HSub.hSub Nat Nat Nat _ ((xs.length + (main.length + la'.length)) + 1) (la'.length + main.length) = xs.length + 1 := by omega
+        simp [e1, e2, e3, e4, Nat.add_right_comm]
+      | .middle mc ⟨y, ys⟩ la' =>
+        simp [final_counts, toList] at hc; obtain ⟨rfl, rfl⟩ := hc
+        simp [wordToSWord, word_to_list, toList]
+        have e1 : min la'.length ((ys.length + la'.length) + 1) = la'.length := by omega
+        have e2 : @HSub.hSub Nat Nat Nat _ ((ys.length + la'.length) + 1) la'.length = ys.length + 1 := by omega
+        have e3 : min (mc + (ys.length + 1)) (ys.length + 1) = ys.length + 1 := by omega
+        have e4 : @HSub.hSub Nat Nat Nat _ ((ys.length + la'.length) + 1) (la'.length + (ys.length + 1)) = 0 := by omega
+        have e5 : @HSub.hSub Nat Nat Nat _ (mc + (ys.length + 1)) (ys.length + 1) = mc := by omega
+        simp [e1, e2, e3, e4, e5]
+      | .right mc lac la' =>
+        simp [final_counts] at hc; obtain ⟨rfl, rfl⟩ := hc
+        simp [wordToSWord, word_to_list]
+    · rintro rfl
+      simp [wordToSWord]
+      generalize hA : min la w.length = A
+      generalize hB : min m (w.length.sub A) = B
+      generalize hC : w.length.sub (A + B) = C
+      simp [Nat.sub_eq] at hB hC ⊢
+      split
+      · rename_i x xs h
+        have hl := congrArg List.length h
+        simp at hl
+        simp [is_split, word_to_list, final_counts, toList]
+        refine ⟨?_, by omega, by omega⟩
+        simp [← List.cons_append, ← h, ← List.drop_drop, List.take_append_drop]
+      · rename_i y ys h₁ h₂
+        have hl₁ := congrArg List.length h₁
+        have hl₂ := congrArg List.length h₂
+        simp at hl₁ hl₂
+        have hC0 : C = 0 := by exact (hl₁.symm.trans hC).symm
+        subst hC0
+        simp [is_split, word_to_list, final_counts, toList]
+        exact ⟨by simp [← List.cons_append, ← h₂, hl₁], by omega, by omega⟩
+      · rename_i h₁ h₂
+        have hl₁ := congrArg List.length h₁
+        have hl₂ := congrArg List.length h₂
+        simp at hl₁ hl₂
+        have hC0 : C = 0 := by exact (hl₁.symm.trans hC).symm
+        have hB0 : B = 0 := by omega
+        subst hC0 hB0; simp at *
+        simp [is_split, word_to_list, final_counts, hC]; omega
   constructor
-  · intro ⟨u, ⟨hw, hc⟩, hu⟩
-    have hst := (sem (regexToSRegex r) 0).2 u hu
-    obtain ⟨a, b, c, rfl⟩ : ∃ a b c, u = mk_word a b c := by
-      rcases u with ⟨⟨x, xs⟩, main, la'⟩ | ⟨_ | mc, ⟨y, ys⟩, la'⟩ | ⟨_ | mc, _ | lac, la'⟩ <;>
-        simp [word_steps] at hst
-      · exact ⟨x :: xs, main, la', rfl⟩
-      · exact ⟨[], y :: ys, la', rfl⟩
-      · exact ⟨[], [], la', rfl⟩
-    obtain ⟨h1, h2⟩ := hmk a b c
-    rw [h1] at hw; rw [h2] at hc; simp at hc
-    obtain ⟨rfl, rfl⟩ := hc; subst hw
-    exact ⟨by simp [stepsSum], by simp [wordToSWord]; exact hu⟩
-  · intro ⟨hb, h⟩
-    refine ⟨_, ?_, h⟩
-    simp [stepsSum] at hb
-    simp [wordToSWord]
-    generalize hk : HSub.hSub w.length (HAdd.hAdd m la) = k
-    obtain ⟨h1, h2⟩ := hmk (w.take k) ((w.drop k).take m) (w.drop (HAdd.hAdd k m))
-    exact ⟨by rw [h1]; simp [← List.drop_drop], by rw [h2]; simp; omega⟩
+  · intro ⟨u, hs, hu⟩
+    rw [(key u).mp hs] at hu; exact hu
+  · intro h
+    exact ⟨_, (key _).mpr rfl, h⟩
 
 
 end Algorithm

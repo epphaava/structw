@@ -51,9 +51,15 @@ theorem derLA_concat (a : α) (k l : kLang α n) : derLA a (k • l) ≐ derLA a
 
 theorem derLA_star (a : α) (l base : kLang α n) : derLA a (star l base) ≐ star (derLA a l) (derLA a base) := by
   exact derLALaws.derLA_star a l.1 base.1
-  
+
 theorem derLA_lb (a : α) (l : kLang α n) : derLA a (◁ l) ≐ ◁ (derLA a l) := by
-  exact derLALaws.derLA_lb a l.1
+  intro w
+  match w with
+  | .left lb [] la => simp [kDerivatives.derLA, Derivatives.derLA, lookbehind]
+  | .right 0 mc la => cases mc <;> simp [kDerivatives.derLA, Derivatives.derLA, lookbehind]
+  | .right (_ + 1) lac _ => cases lac <;> simp [kDerivatives.derLA, Derivatives.derLA, lookbehind]
+  | .left _ (_ :: _) _ | .middle 0 .. | .middle (_ + 1) .. => simp [kDerivatives.derLA, Derivatives.derLA, lookbehind]
+
 
 theorem derLA_la (a : α) (l : kLang α n) : derLA a (▷ l) ≐ ▷ (der a l) := by
   exact derLALaws.derLA_la a l.1

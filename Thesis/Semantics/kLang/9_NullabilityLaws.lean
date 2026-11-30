@@ -45,16 +45,8 @@ theorem nullable_star (l base : kLang α n) : nullable (star l base) mc lac ↔ 
     . exact .inUnit _ hbase
     . exact .inConcat _ _ _ hl hs ⟨mc₁, mc₂, hn, rfl, rfl⟩
 
-theorem nullable_lookbehind (l : kLang α n) : nullable (◁ l) mc lac ↔ mc = 0 ∧ ∃ lbc ≤ n, nullable l lbc lac := by
-  cases mc with
-  | succ => simp [nullable, lookbehind, Operators.lookbehind]
-  | zero =>
-    simp only [nullable, lookbehind, Operators.lookbehind, true_and]
-    constructor
-    · intro ⟨lbc, hl⟩
-      have h := l.2 _ hl
-      exact ⟨lbc, by simp [word_steps] at h; omega, hl⟩
-    · intro ⟨lbc, _, hl⟩; exact ⟨lbc, hl⟩
+theorem nullable_lookbehind (l : kLang α n) : nullable (◁ l) mc lac ↔ mc = 0 ∧ nullable l (n - lac) lac := by
+  cases mc <;> simp [nullable, lookbehind]
 
 theorem nullable_lookahead (l : kLang α n) : nullable (▷ l) mc lac ↔ mc = 0 ∧ nullable l lac 0 := by
   cases mc <;> simp [nullable, lookahead, Operators.lookahead]

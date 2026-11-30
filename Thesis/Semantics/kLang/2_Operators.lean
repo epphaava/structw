@@ -52,12 +52,19 @@ def star (l base : kLang α n) : kLang α n := ⟨Operators.star l.1 base.1, λ 
   | inUnit _ hb => exact base.2 w hb
   | inConcat u v _ hu _ hwc => exact Nat.le_trans (wc_steps hwc) (l.2 u hu)⟩
 
-def lookbehind (l : kLang α n) : kLang α n := ⟨◁ l.1, λ w h => by
+def lookbehind (l : kLang α n) : kLang α n := ⟨
+  λ w =>
+  match w with
+  | .left lb [] la => l (.middle n lb la)
+  | .right 0 mc la => l (.right (n-mc) mc la)
+  | _ => False
+  , λ w h => by
   match w with
   | .left _ [] _ => simp [word_steps]
   | .right 0 lac la =>
-    obtain ⟨_, hl⟩ := h
-    have hb := l.2 _ hl; simp [word_steps] at hb ⊢; omega⟩
+    have := l.2 _ h
+    simp [word_steps] at this ⊢; omega
+  | .left _ (_ :: _) _ | .middle .. | .right (_ + 1) .. => simp at h⟩
 prefix:max "◁" => lookbehind
 
 def lookahead (l : kLang α n) : kLang α n := ⟨▷ l.1, λ w h => by

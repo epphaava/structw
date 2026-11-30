@@ -18,21 +18,18 @@ open Nullability
 open NullabilityHelpers
 open DerCorrect
 
-
-theorem regexToSRegex_wf (r : Regex α) : WF (regexToSRegex r) 0 := by
-  induction r with
-  | empty => trivial
-  | unit | top | symbol _ => simp [regexToSRegex, WF, Steps.stepsSum, Steps.zeroSteps]
-  | plus _ _ ih₁ ih₂ | intersection _ _ ih₁ ih₂ | complement _ _ ih₁ ih₂
-  | mult _ _ ih₁ ih₂ | star _ _ ih₁ ih₂ => exact ⟨ih₁, ih₂⟩
-  | lb _ ih | la _ ih => exact ih
-
-theorem wf_findAllMatches [DecidableEq α] (r : Regex α) (w : List α) : WF (xD w (regexToSRegex r)) w.length := by
-  have := wf_xD w _ 0 (regexToSRegex_wf r)
-  rwa [Nat.zero_add] at this
-
 def wordToSWord (w : List α) (s : Steps) : Word α :=
-  let k := w.length - (s.m + s.la)
-  mk_word (w.take k) ((w.drop k).take s.m) (w.drop (k + s.m))
+  let laLen := min s.la w.length
+  let mLen := min s.m (Nat.sub w.length laLen)
+  let lbLen := Nat.sub w.length (laLen + mLen)
+  let lb := w.take lbLen
+  let main := (w.drop lbLen).take mLen
+  let la := w.drop (lbLen + mLen)
+  let mc := Nat.sub s.m mLen
+  let lac := Nat.sub s.la laLen
+  match lb, main with
+  | x :: xs, _ => .left (x, xs) main la
+  | [], y :: ys => .middle mc (y, ys) la
+  | [], [] => .right mc lac la
 
 end AlgorithmHelpers
