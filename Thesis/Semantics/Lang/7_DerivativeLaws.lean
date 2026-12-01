@@ -221,13 +221,6 @@ theorem der_la (a : α) (l : Lang α) : der a (▷ l) ≐ ∅  := by
   | .middle mcount _ _ => cases mcount <;> simp [der, empty, lookahead]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [der, lookahead, empty]
 
-/- theorem der_lbStep (a : α) (l : Lang α) : der a (↑₁ l) ≐ ↑₁ (der a l) := by
-  intro w
-  match w with
-  | .left lbc _ _ _ => cases lbc <;> simp [der, lbStep]
-  | .middle lbc mcount _ _ => cases lbc <;> rcases mcount with _ | _ | _ <;> simp [der, lbStep]
-  | .right lbc mcount lacount _ => cases lbc <;> rcases mcount with _ | _ | _ <;> cases lacount <;> simp [der, lbStep] -/
-
 theorem der_matchStep (a : α) (l : Lang α) : der a (↑₂ l) ≐ ↑₂ (der a l) := by
   intro w
   match w with

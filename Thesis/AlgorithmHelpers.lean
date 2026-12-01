@@ -7,26 +7,26 @@ import Thesis.Syntax.«3_DerivativeCorrectness»
 
 namespace AlgorithmHelpers
 
-open SRegex
+open Expr
 open StructuredWords
 open kStructuredWords
 open kOperators
 open kNullabilityLaws
 open DerCorrectHelpers
-open SRegexDerivatives
+open ExprDerivatives
 open Nullability
 open NullabilityHelpers
 open DerCorrect
 
-def wordToSWord (w : List α) (s : Steps) : Word α :=
-  let laLen := min s.la w.length
-  let mLen := min s.m (Nat.sub w.length laLen)
+def wordToSWord (w : List α) (s : Nat × Nat) : Word α :=
+  let laLen := min s.2 w.length
+  let mLen := min s.1 (Nat.sub w.length laLen)
   let lbLen := Nat.sub w.length (laLen + mLen)
   let lb := w.take lbLen
   let main := (w.drop lbLen).take mLen
   let la := w.drop (lbLen + mLen)
-  let mc := Nat.sub s.m mLen
-  let lac := Nat.sub s.la laLen
+  let mc := Nat.sub s.1 mLen
+  let lac := Nat.sub s.2 laLen
   match lb, main with
   | x :: xs, _ => .left (x, xs) main la
   | [], y :: ys => .middle mc (y, ys) la

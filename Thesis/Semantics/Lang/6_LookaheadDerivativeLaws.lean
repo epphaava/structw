@@ -133,7 +133,8 @@ theorem derLA_la (a : α) (l : Lang α) : derLA a (▷ l) ≐ ▷ (der a l)  := 
   | .left _ main _ => cases main <;> simp [derLA, lookahead, der]
   | .middle _ _ _ => simp [derLA, lookahead]
   | .right mcount lacount la => cases mcount <;> cases lacount <;> cases la <;> simp [derLA, lookahead, der, toList]
-  
+
+
 theorem derLA_matchStep (a : α) (l : Lang α) : derLA a (↑₂ l) ≐ ↑₂ (derLA a l) := by
   intro w
   match w with

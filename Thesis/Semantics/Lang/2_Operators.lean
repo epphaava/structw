@@ -95,7 +95,7 @@ prefix:max "▷" => lookahead
 def matchStep (l : Lang α) : Lang α := λ w =>
   match w with
   | .middle (.succ mcount) main la => l (.middle mcount main la)
-  | .right (.succ mcount) lacount la => l (.right mcount lacount la)
+  | .right (.succ mcount) mc la => l (.right mcount mc la)
   | _ => False
 prefix:max "↑₂" => matchStep
 

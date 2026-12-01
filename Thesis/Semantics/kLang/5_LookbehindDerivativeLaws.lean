@@ -11,7 +11,7 @@ open StructuredWords
 open kStructuredWords
 open kOperators
 open kDerivatives
-open Derivatives
+--open Derivatives
 open derLBLaws
 
 -- Proposition 3.4.1 (Derivative laws for structured languages).
@@ -65,7 +65,7 @@ theorem derLB_la (a : α) (l : kLang α n) : derLB a (▷ l) ≐ ▷ (derLB a l)
 theorem derLB_matchStep (a : α) (l : kLang α n) : derLB a (↑₂ l) ≐ (∅ : kLang α (n + 2)) := by
   exact derLBLaws.derLB_matchStep a l.1
 
-theorem derLB_LAStep (a : α) (l : kLang α n) : derLB a (↑₃ l) ≐ (∅ : kLang α (n + 2)) := by
+theorem derLB_laStep (a : α) (l : kLang α n) : derLB a (↑₃ l) ≐ (∅ : kLang α (n + 2)) := by
   exact derLBLaws.derLB_LAStep a l.1
 
 end kderLBLaws

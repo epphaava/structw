@@ -8,10 +8,10 @@ import Thesis.Semantics.kLang.«7_DerivativeLaws»
 
 namespace DerCorrect
 
-open SRegex
-open SRegexDerivatives
+open Expr
+open ExprDerivatives
 
-open derLaws
+open kderLaws
 open derLBLaws
 open derLALaws
 open StructuredWords
@@ -23,30 +23,23 @@ open Steps
 
 mutual
 
-theorem der_correct {α} [DecidableEq α] (a : α) (r : SRegex α n) : der a (sem r) ≐ sem (D a r) := by
+theorem der_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : der a (sem r) ≐ sem (D a r) := by
   intro w
   match r with
-  | .empty => exact der_empty a w
-  | .unit ss hs => rcases w with ⟨⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _, _⟩ <;> simp [D, sem, der, Derivatives.der, atom_iff, sem.steps, kOperators.unit, Operators.unit, kOperators.empty, Operators.empty,  word_steps]
-  | .top ss hs =>
-    simp [D, sem, Steps.mStep, atom_map_iff]
-    rcases w with ⟨⟩ | ⟨_ | mc, main, la⟩ | ⟨_ | mc, _ | lac, la⟩ <;> simp [der, Derivatives.der, atom_iff, sem.steps,  mStepSingle, word_steps]
-    . exact ⟨λ ⟨s, hla, hm, hs, _⟩ => ⟨s, hla, hm, ⟨hs, hla⟩, by simp [top, word_steps]⟩, λ ⟨s, hla, hm, ⟨hs, _⟩, _⟩ => ⟨s, hla, hm, hs, by simp [top, word_steps]⟩⟩
-    . exact ⟨λ ⟨s, hla, hm, hs, _⟩ => ⟨s, hm, by omega, ⟨hs, hla⟩, by simp [top, word_steps]⟩, λ ⟨s, hm, hla, ⟨hs, _⟩, _⟩ => ⟨s, hla, by omega, hs, by simp [top, word_steps]⟩⟩
-    . intros; omega
-  | .symbol b ss hs =>
+  | .empty => exact derLaws.der_empty a w
+  | .unit => exact der_unit a w
+  | .top => exact der_top a w
+  | .symbol b =>
     by_cases h : a = b
-    · subst h
-      simp [D, sem, Steps.mStep, atom_map_iff]
-      rcases w with ⟨⟩ | ⟨_ | mc, main, la⟩ | ⟨_ | mc, _ | lac, la⟩ <;> simp [der, Derivatives.der, atom_iff, sem.steps, mStepSingle, kOperators.unit, Operators.unit, kOperators.symb, Operators.symb, toList, word_steps]
-      . exact ⟨fun ⟨s, h₁, h₂, h₃⟩ => ⟨s, h₃, h₂, h₁⟩, fun ⟨s, h₁, h₂, h₃⟩ => ⟨s, h₃, h₂, h₁⟩⟩
-      . intros; omega
-    · rcases w with ⟨⟩ | ⟨_ | mc, main, la⟩ | ⟨_ | mc, _ | lac, la⟩ <;> simp [D, h, sem, der, Derivatives.der, atom_iff, sem.steps, empty, Operators.empty, kOperators.symb, Operators.symb, toList, Ne.symm h, word_steps]
+    · simp only [D, if_pos h]
+      exact der_symb_match b a h.symm w
+    · simp only [D, if_neg h]
+      exact der_symb_no_match b a (Ne.symm h) w
   | .plus r₁ r₂ => exact (der_union a _ _ w).trans (or_congr (der_correct a r₁ w) (der_correct a r₂ w))
   | .intersection r₁ r₂ => exact (der_intersection a _ _ w).trans (and_congr (der_correct a r₁ w) (der_correct a r₂ w))
   | .complement r₁ r₂ => exact (der_complement a _ _ w).trans (and_congr (der_correct a r₁ w) (not_congr (der_correct a r₂ w)))
   | .mult r₁ r₂ =>
-    refine (der_concat a (sem r₁).val (sem r₂).val w).trans ?_
+    refine (der_concat a (sem r₁) (sem r₂) w).trans ?_
     constructor
     · rintro (⟨x, y, hx, hy, hc⟩ | ⟨x, y, hx, hy, hc⟩)
       · exact Or.inl ⟨x, y, (der_correct a r₁ x).mp hx, (derLB_correct a r₂ y).mp hy, hc⟩
@@ -55,58 +48,31 @@ theorem der_correct {α} [DecidableEq α] (a : α) (r : SRegex α n) : der a (se
       · exact Or.inl ⟨x, y, (der_correct a r₁ x).mpr hx, (derLB_correct a r₂ y).mpr hy, hc⟩
       · exact Or.inr ⟨x, y, (derLA_correct a r₁ x).mpr hx, (der_correct a r₂ y).mpr hy, hc⟩
   | .star r b =>
-    refine (der_star_base a (sem r).val (sem b).val w).trans ?_
+    refine (der_star a (sem r) (sem b) w).trans ?_
     have hb : (der a (sem b) ∪ (der a (sem r) • star (derLB a (sem r)) (derLB a (sem b)))) ≐
         (sem (D a b) ∪ (sem (D a r) • star (sem (DLB a r)) (sem (DLB a b)))) :=
       λ y => or_congr (der_correct a b y)
         (concat_congr (der_correct a r) (star_congr (derLB_correct a r) (derLB_correct a b)) y)
-    exact star_congr (derLA_correct a r) hb w
-  | .lb r => exact der_lb a (sem r).val w
-  | .la r => exact der_la a (sem r).val w
+    exact concat_congr (star_congr (derLA_correct a r) (λ _ => Iff.rfl)) hb w
+  | .lb r => exact der_lb a (sem r) w
+  | .la r => exact der_la a (sem r) w
+  | .mStep r =>
+    refine (der_matchStep a (sem r) w).trans ?_
+    match w with
+    | .left _ _ _ => exact Iff.rfl
+    | .middle 0 _ _ => exact Iff.rfl
+    | .middle (m + 1) main la => exact der_correct a r (.middle m main la)
+    | .right 0 _ _ => exact Iff.rfl
+    | .right (m + 1) lac la => exact der_correct a r (.right m lac la)
+  | .laStep r => exact der_laStep a (sem r) w
 
-theorem derLB_correct {α} [DecidableEq α] (a : α) (r : SRegex α n): derLB a (sem r) ≐ sem (DLB a r) := by
+theorem derLB_correct {α} [DecidableEq α] (a : α) (r : Expr α n): derLB a (sem r) ≐ sem (DLB a r) := by
   intro w
   match r with
   | .empty => exact derLB_empty a w
-  | .unit ss h =>
-    match w with
-    | .left lb main la =>
-      simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, unit, Operators.unit, toList, word_steps]
-      constructor <;> intro ⟨s, hs⟩ <;> exact ⟨s, by simp [hs]⟩
-    | .middle mc main la =>
-      cases mc <;> simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, unit, Operators.unit, toList, word_steps]
-    | .right mc lac la =>
-      cases mc <;> cases lac <;> simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, unit, Operators.unit, toList, word_steps]
-      · constructor <;> intro ⟨s, hs⟩ <;> exact ⟨s, by simp [hs]⟩
-      · intros; omega
-      · intros; omega
-      · intros; omega
-  | .top ss h =>
-    match w with
-    | .left lb main la =>
-      simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, kOperators.top, toList, word_steps]
-      constructor <;> intro ⟨s, hs⟩ <;> exact ⟨s, by simp_all⟩
-    | .middle mc main la =>
-      cases mc <;> simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, kOperators.top, toList, word_steps]
-      · constructor <;> intro ⟨s, hs⟩ <;> exact ⟨s, by simp_all⟩
-      · intros; omega
-    | .right mc lac la =>
-      cases mc <;> cases lac <;> simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, kOperators.top, toList, word_steps]
-      · constructor <;> intro ⟨s, hs⟩ <;> exact ⟨s, by simp_all⟩
-      · intros; omega
-      · intros; omega
-      · intros; omega
-  | .symbol b ss h =>
-    match w with
-    | .left lb main la =>
-      simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, kOperators.symb, Operators.symb, toList, word_steps]
-      constructor <;> intro ⟨s, hs⟩ <;> exact ⟨s, by simp_all⟩
-    | .middle mc (y, l) la =>
-      cases mc <;> cases l <;> simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, kOperators.symb, Operators.symb, toList, word_steps]
-      · constructor <;> intro ⟨s, hs⟩ <;> exact ⟨s, by simp_all⟩
-      · intros; omega
-    | .right mc lac la =>
-      cases mc <;> cases lac <;> simp [DLB, sem, derLB, Derivatives.derLB, atom_iff, lbStep, sem.steps, kOperators.symb, Operators.symb, toList, word_steps]
+  | .unit => exact kderLBLaws.derLB_unit a w
+  | .top => exact kderLBLaws.derLB_top a w
+  | .symbol b => exact kderLBLaws.derLB_symb b a w
   | .plus r₁ r₂ => exact (derLB_union a _ _ w).trans (or_congr (derLB_correct a r₁ w) (derLB_correct a r₂ w))
   | .intersection r₁ r₂ => exact (derLB_intersection a _ _ w).trans (and_congr (derLB_correct a r₁ w) (derLB_correct a r₂ w))
   | .complement r₁ r₂ => exact (derLB_complement a _ _ w).trans (and_congr (derLB_correct a r₁ w) (not_congr (derLB_correct a r₂ w)))
@@ -119,7 +85,7 @@ theorem derLB_correct {α} [DecidableEq α] (a : α) (r : SRegex α n): derLB a 
   | .lb r =>
     refine (kderLBLaws.derLB_lb a (sem r) w).trans ?_
     match w with
-    | .left _ [] _ | .right 0 _ _ => simp only [DLB, SRegex.sem, lookbehind]; exact der_correct a r _
+    | .left _ [] _ | .right 0 _ _ => simp only [DLB, Expr.sem, lookbehind]; exact der_correct a r _
     | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => exact Iff.rfl
   | .la r =>
     refine (derLB_la a (sem r).val w).trans ?_
@@ -127,20 +93,17 @@ theorem derLB_correct {α} [DecidableEq α] (a : α) (r : SRegex α n): derLB a 
     | .left lb [] la => exact derLB_correct a r (.left lb la [])
     | .right 0 lac [] => exact derLB_correct a r (.right lac 0 [])
     | .right 0 lac (z :: zs) => exact derLB_correct a r (.middle lac (z, zs) [])
-    | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => simp [SRegex.sem, DLB, lookahead, Operators.lookahead]
+    | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => simp [Expr.sem, DLB, lookahead, Operators.lookahead]
+  | .mStep r => exact kderLBLaws.derLB_matchStep a (sem r) w
+  | .laStep r => exact kderLBLaws.derLB_laStep a (sem r) w
 
-theorem derLA_correct {α} [DecidableEq α] (a : α) (r : SRegex α n) : derLA a (sem r) ≐ sem (DLA a r) := by
+theorem derLA_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : derLA a (sem r) ≐ sem (DLA a r) := by
   intro w
   match r with
   | .empty => exact derLA_empty a w
-  | .unit ss hs =>
-    simp [DLA, sem, Steps.laStep, atom_map_iff]
-    rcases w with ⟨⟩ | ⟨⟩ | ⟨mc, _ | lac, la⟩ <;> simp [derLA, Derivatives.derLA, atom_iff, sem.steps, laStepSingle,  word_steps]
-    exact ⟨λ ⟨s, hm, hla, hs, h⟩ => ⟨s, hm, hla, hs, h⟩, λ ⟨s, hm, hla, hs, h⟩ => ⟨s, hm, hla, hs, h⟩⟩
-  | .top ss hs =>
-    simp [DLA, sem, Steps.laStep, atom_map_iff]
-    rcases w with ⟨⟩ | ⟨⟩ | ⟨mc, _ | lac, la⟩ <;> simp [derLA, Derivatives.derLA, atom_iff, sem.steps, laStepSingle, top, word_steps]
-  | .symbol b ss hs => rcases w with ⟨⟩ | ⟨⟩ | ⟨mc, _ | lac, la⟩ <;> simp [DLA, sem, derLA, Derivatives.derLA, atom_iff, sem.steps, empty, Operators.empty, kOperators.symb, Operators.symb, word_steps]
+  | .unit => exact kderLALaws.derLA_unit a w
+  | .top => exact kderLALaws.derLA_top a w
+  | .symbol b => exact kderLALaws.derLA_symb b a w
   | .plus r₁ r₂ => exact (derLA_union a _ _ w).trans (or_congr (derLA_correct a r₁ w) (derLA_correct a r₂ w))
   | .intersection r₁ r₂ => exact (derLA_intersection a _ _ w).trans (and_congr (derLA_correct a r₁ w) (derLA_correct a r₂ w))
   | .complement r₁ r₂ => exact (derLA_complement a _ _ w).trans (and_congr (derLA_correct a r₁ w) (not_congr (derLA_correct a r₂ w)))
@@ -153,7 +116,7 @@ theorem derLA_correct {α} [DecidableEq α] (a : α) (r : SRegex α n) : derLA a
   | .lb r =>
     refine (kderLALaws.derLA_lb a (sem r) w).trans ?_
     match w with
-    | .left _ [] _ | .right 0 _ _ => simp only [DLA, SRegex.sem, lookbehind]; exact derLA_correct a r _
+    | .left _ [] _ | .right 0 _ _ => simp only [DLA, Expr.sem, lookbehind]; exact derLA_correct a r _
     | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => exact Iff.rfl
   | .la r =>
     refine (derLA_la a (sem r).val w).trans ?_
@@ -162,8 +125,21 @@ theorem derLA_correct {α} [DecidableEq α] (a : α) (r : SRegex α n) : derLA a
     | .right 0 lac [] => exact der_correct a r (.right lac 0 [])
     | .right 0 lac (z :: zs) => exact der_correct a r (.middle lac (z, zs) [])
     | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => simp [DLA, sem,  lookahead, Operators.lookahead]
-
-
+  | .mStep r =>
+    refine (kderLALaws.derLA_matchStep a (sem r) w).trans ?_
+    match w with
+    | .left _ _ _ => exact Iff.rfl
+    | .middle 0 _ _ => exact Iff.rfl
+    | .middle (m + 1) main la => exact derLA_correct a r (.middle m main la)
+    | .right 0 _ _ => exact Iff.rfl
+    | .right (m + 1) lac la => exact derLA_correct a r (.right m lac la)
+  | .laStep r =>
+    refine (kderLALaws.derLA_laStep a (sem r) w).trans ?_
+    match w with
+    | .left _ _ _ => exact Iff.rfl
+    | .middle _ _ _ => exact Iff.rfl
+    | .right _ 0 _ => exact Iff.rfl
+    | .right mc (lac + 1) la => exact derLA_correct a r (.right mc lac la)
 end
 
 
@@ -191,7 +167,7 @@ theorem derLA_word_congr {α} (tl : List α) {l₁ l₂ : kLang α n} (h : l₁ 
   | nil => exact h
   | cons y ys ih => exact ih (derLA_congr y h)
 
-theorem der_word_correct {α} [DecidableEq α] (w : List α) (r : SRegex α n):
+theorem der_word_correct {α} [DecidableEq α] (w : List α) (r : Expr α n):
     der_word w (sem r) ≐ sem (D_word w r) := by
   induction w generalizing r n with
   | nil => intro u; simp [der_word, D_word]
@@ -200,7 +176,7 @@ theorem der_word_correct {α} [DecidableEq α] (w : List α) (r : SRegex α n):
     have e : (n + (whd :: wtl).length : Nat) = n.succ + wtl.length := by simp; omega
     exact (der_word_congr wtl (der_correct whd r) u).trans ((ih (D whd r) u).trans (sem_cast e (congrArg _ e) _ u).symm)
 
-theorem derLB_word_correct {α} [DecidableEq α] (w : List α) (r : SRegex α n) :
+theorem derLB_word_correct {α} [DecidableEq α] (w : List α) (r : Expr α n) :
     derLB_word w (sem r) ≐ sem (DLB_word w r) := by
   induction w generalizing r n with
   | nil => intro u; simp [derLB_word, DLB_word]
@@ -209,7 +185,7 @@ theorem derLB_word_correct {α} [DecidableEq α] (w : List α) (r : SRegex α n)
     have e : (n + (whd :: wtl).length : Nat) = n.succ + wtl.length := by simp; omega
     exact (derLB_word_congr wtl (derLB_correct whd r) u).trans ((ih (DLB whd r) u).trans (sem_cast e (congrArg _ e) _ u).symm)
 
-theorem derLA_word_correct {α} [DecidableEq α] (w : List α) (r : SRegex α n):
+theorem derLA_word_correct {α} [DecidableEq α] (w : List α) (r : Expr α n):
     derLA_word w (sem r) ≐ sem (DLA_word w r) := by
   induction w generalizing r n with
   | nil => intro u; simp [derLA_word, DLA_word]
@@ -219,15 +195,15 @@ theorem derLA_word_correct {α} [DecidableEq α] (w : List α) (r : SRegex α n)
     exact (derLA_word_congr wtl (derLA_correct whd r) u).trans ((ih (DLA whd r) u).trans (sem_cast e (congrArg _ e) _ u).symm)
 
 /-- Theorem 4.2.3 — correctness of the existential derivative: `⟦xD_w r⟧ = xder_w ⟦r⟧`. -/
-theorem xder_correct {α} [DecidableEq α] (s : List α) (r : SRegex α n) :
+theorem xder_correct {α} [DecidableEq α] (s : List α) (r : Expr α n) :
     xder s (sem r) ≐ sem (xD s r):= by
   induction s generalizing r n with
   | nil => intro w; simp [xder, xD]
   | cons a tl ih =>
     intro w
     have : (derLB a (sem r) ∪ der a (sem r) ∪ derLA a (sem r)) ≐
-        SRegex.sem (.plus (.plus (DLB a r) (D a r)) (DLA a r)) := by
-      intro u; simp [SRegex.sem, kOperators.union, Operators.union, derLB_correct a r u, der_correct a r u, derLA_correct a r u, or_assoc]
+        Expr.sem (.plus (.plus (DLB a r) (D a r)) (DLA a r)) := by
+      intro u; simp [Expr.sem, kOperators.union, Operators.union, derLB_correct a r u, der_correct a r u, derLA_correct a r u, or_assoc]
     have h := (xder_congr tl _ _ this w).trans (ih (.plus (.plus (DLB a r) (D a r)) (DLA a r)) w)
     have e : (n + (a :: tl).length : Nat) = n.succ + tl.length := by simp; omega
     exact h.trans (sem_cast e (congrArg _ e) _ w).symm

@@ -7,97 +7,215 @@ import Thesis.Syntax.Helpers.«4_Nullability»
 
 namespace Nullability
 
-open SRegex
+open Expr
 open StructuredWords
 open kStructuredWords
 open kOperators
 open kDerivatives
 open kNullabilityLaws
 open DerCorrectHelpers
-open SRegexDerivatives
+open ExprDerivatives
 open Steps
 open NullabilityHelpers
 
+/- inductive MatchSet (n : Nat) : Type
+| inl : List (Nat × Nat) → MatchSet n
+| inr : List (Nat × Nat) → MatchSet n
+deriving Repr
 
+namespace MatchSet
+abbrev included : List (Nat × Nat) → MatchSet n := MatchSet.inl
+abbrev excluded : List (Nat × Nat) → MatchSet n := MatchSet.inr
+end MatchSet
 
+instance : Membership (Nat × Nat) (MatchSet n) where
+  mem m ij :=
+    (ij.1 + ij.2 : Nat) ≤ n ∧
+    match m with
+    | MatchSet.inl included => ij ∈ included
+    | MatchSet.inr excluded => ij ∉ excluded
 
-def N {α} (r : SRegex α n) : List Steps :=
+def matchesOfPlus (m₁ m₂ : MatchSet n) : MatchSet n :=
+  match m₁ with
+  | .inl included₁ =>
+    match m₂ with
+    | .inl included₂ => .included (included₁ ++ included₂)
+    | .inr excluded₂ => .excluded (excluded₂.filter (λ n => !(List.elem n included₁)))
+  | .inr excluded₁ =>
+    match m₂ with
+    | .inl included₂ => .excluded (excluded₁.filter (λ n => !(List.elem n included₂)))
+    | .inr excluded₂ => .excluded (excluded₁.filter (λ n => List.elem n excluded₂))
+
+def matchesOfIntersection (m₁ m₂ : MatchSet n) : MatchSet n :=
+  match m₁ with
+  | .inl included₁ =>
+    match m₂ with
+    | .inl included₂ => .included (included₁.filter (λ n => List.elem n included₂))
+    | .inr excluded₂ => .included (included₁.filter (λ n => !(List.elem n excluded₂)))
+  | .inr excluded₁ =>
+    match m₂ with
+    | .inl included₂ => .included (included₂.filter (λ n => !(List.elem n excluded₁)))
+    | .inr excluded₂ => .excluded (excluded₁ ++ excluded₂)
+
+def matchesOfComplement (m₁ m₂ : MatchSet n) : MatchSet n :=
+  match m₁ with
+  | .inl included₁ =>
+    match m₂ with
+    | .inl included₂ => .included (included₁.filter (λ n => !(List.elem n included₂)))
+    | .inr excluded₂ => .included (included₁.filter (λ n => List.elem n excluded₂))
+  | .inr excluded₁ =>
+    match m₂ with
+    | .inl included₂ => .excluded (excluded₁ ++ included₂)
+    | .inr excluded₂ => .included (excluded₂.filter (λ n => !(List.elem n excluded₁)))
+
+def matchesOfMult (m₁ m₂ : MatchSet n) : MatchSet n :=
+  match m₁ with
+  | .inl included₁ =>
+    match m₂ with
+    | .inl included₂ =>
+      .included (included₁.flatMap λ (mc₁, lac₁) =>
+        (included₂.filter λ (mc₂, lac) => lac₁ == mc₂ + lac).map λ (mc₂, lac) => (mc₁ + mc₂, lac))
+    | .inr excluded₂ =>
+      .included (included₁.flatMap λ (mc₁, lac₁) =>
+        ((List.range (lac₁ + 1)).filter λ mc₂ => !(List.elem (mc₂, lac₁ - mc₂) excluded₂)).map
+          λ mc₂ => (mc₁ + mc₂, lac₁ - mc₂))
+  | .inr excluded₁ =>
+    match m₂ with
+    | .inl included₂ =>
+      .included (included₂.flatMap λ (mc₂, lac) =>
+        ((List.range (n + 1)).filter λ mc₁ => !(List.elem (mc₁, mc₂ + lac) excluded₁)).map
+          λ mc₁ => (mc₁ + mc₂, lac))
+    | .inr excluded₂ =>
+      let candidates := excluded₂ ++ excluded₁.flatMap λ (_, lac₁) =>
+        (List.range (lac₁ + 1)).map λ mc => (mc, lac₁ - mc)
+      .excluded (candidates.filter λ (mc, lac) => (List.range (mc + 1)).all λ mc₁ =>
+        List.elem (mc₁, (mc - mc₁) + lac) excluded₁ || List.elem (mc - mc₁, lac) excluded₂)
+
+def matchesOfStar (rm bm : MatchSet n) : MatchSet n :=
+  sorry
+
+def matchesOfla (m : MatchSet n) : MatchSet n :=
+  match m with
+  | .inl included => if 0 ∈ included then .included [0] else .included []
+  | .inr excluded => if 0 ∈ excluded then .included [] else .included [0]
+
+def matchesOflb (m : MatchSet n) : MatchSet n :=
+  sorry
+
+def matchesOfmStep (m : MatchSet n) : MatchSet n.succ :=
+  match m with
+  | .inl included => .included (included.map Nat.succ)
+  | .inr excluded => .excluded (0 :: excluded.map Nat.succ)
+
+def matchesOflaStep (m : MatchSet n) : MatchSet n.succ :=
+  match m with
+  | .inl included => .included (included.map Nat.succ)
+  | .inr excluded => .excluded (0 :: excluded.map Nat.succ) -/
+
+def N {α} (r : Expr α n) : List (Nat × Nat) :=
   match r with
   | .empty => []
-  | .unit ss _ => ss
-  | .top ss _ => ss
-  | .symbol _ _ _ => []
-  | .plus r₁ r₂ => N r₁ ++ N r₂
-  | .intersection r₁ r₂ => (N r₁).filter fun s => (N r₂).contains s
-  | .complement r₁ r₂ => (N r₁).filter fun s => !(N r₂).contains s
-  | .mult r₁ r₂ => concatN (N r₁) (N r₂)
-  | .star r b => starN (N r) (max (Steps.maxSum (N r)) (Steps.maxSum (N b)) + 1) (N b)
-  | .lb r => (N r).filterMap λ s => if s.m = n - s.la then some ⟨0, s.la⟩ else none
-  | .la r => (N r).filterMap λ s => if s.la = 0 then some ⟨0, s.m⟩ else none
+  | .unit => (List.range (n+1)).map λ lac => (0, lac)
+  | .top => (List.range (n+1)).flatMap λ mc => (List.range ((n - mc) + 1)).map λ lac => (mc, lac)
+  | .symbol _ => []
+  | .plus r₁ r₂ => (N r₁) ++ (N r₂)
+  | .intersection r₁ r₂ => (N r₁).filter (λ p => p ∈ (N r₂))
+  | .complement r₁ r₂ => (N r₁).filter (λ p => p ∉ (N r₂))
+  | .mult r₁ r₂ =>  ((N r₁).flatMap λ (mc₁, lac₁) => ((N r₂).filter λ (mc₂, lac₂) => lac₁ == mc₂ + lac₂).map λ (mc₂, lac₂) => (mc₁ + mc₂, lac₂))
+  | .star r b => n.repeat (λ acc => (N b) ++ ((N r).flatMap λ (mc₁, lac₁) => (acc.filter λ (mc₂, lac₂) => lac₁ == mc₂ + lac₂).map λ (mc₂, lac₂) => (mc₁ + mc₂, lac₂))) (N b)
+  | .lb r => ((N r).filter (λ p => Nat.add p.1 p.2 = n)).map (λ p => (0, p.2))
+  | .la r => ((N r).filter (λ p => p.2 = 0)).map (λ p => (0, p.1))
+  | .mStep r => (N r).map (λ p => (p.1.succ, p.2))
+  | .laStep r => (N r).map (λ p => (p.1, p.2.succ))
 
 
-theorem N_correct [DecidableEq α] (r : SRegex α n) (s : Steps) : nullable (sem r) s.m s.la ↔ s ∈ N r := by
+theorem N_correct [DecidableEq α] (r : Expr α n) (s : Nat × Nat) : nullable (sem r) s.1 s.2 ↔ s ∈ N r := by
   induction r generalizing s with
   | empty => simp [nullable, sem, N, empty, Operators.empty]
-  | unit ss hs =>
-    simp only [nullable, sem, atom_iff, sem.steps]
-    constructor
-    · intro ⟨t, ht, hm, hla, _⟩
-      obtain ⟨_, _⟩ := s; obtain ⟨_, _⟩ := t
-      simp at hm hla; subst hm hla; exact ht
-    · intro h; exact ⟨s, h, rfl, rfl, by simp [unit, Operators.unit, word_steps]⟩
-  | top ss hs =>
-    constructor
-    . intro ⟨t, ht, hm, hla, _⟩
-      obtain ⟨_, _⟩ := s; obtain ⟨_, _⟩ := t
-      simp at hm hla; subst hm hla; exact ht
-    . intro h; exact ⟨s, h, rfl, rfl, by simp [top, word_steps]⟩
-  | symbol b ss hs => simp [nullable, sem, atom_iff, sem.steps, N, kOperators.symb, Operators.symb]
+  | unit =>
+    simp [nullable, sem, N, unit, Operators.unit, word_steps];
+    exact ⟨λ ⟨h, s0⟩ => ⟨s.2, by simp [s0] at h; omega, Prod.ext s0.symm rfl⟩, λ ⟨s2, hs2, hs⟩ => by subst hs; exact ⟨by simp; omega, rfl⟩⟩
+  | top =>
+    simp [nullable, sem, N, top, word_steps];
+    exact ⟨λ h => ⟨s.1, by omega, s.2, by omega, rfl⟩, λ ⟨mc, hmc, lac, hlac, hs⟩ => by subst hs; simp; omega⟩
+  | symbol b => simp [nullable, sem, N, symb, Operators.symb]
   | plus r₁ r₂ ih₁ ih₂ => simp [sem, N]; exact (nullable_union _ _).trans (or_congr (ih₁ s) (ih₂ s))
   | intersection r₁ r₂ ih₁ ih₂ => simp [sem, N]; exact (nullable_intersection _ _).trans (and_congr (ih₁ s) (ih₂ s))
   | complement r₁ r₂ ih₁ ih₂ => simp [sem, N]; exact (nullable_diff _ _).trans (and_congr (ih₁ s) (not_congr (ih₂ s)))
   | mult r₁ r₂ ih₁ ih₂ =>
-    simp [sem, N, nullable_concat, mem_concatN]
+    simp [nullable, sem, N, word_steps];
     constructor
-    . intro ⟨mc₁, mc₂, hmc, h₁, h₂⟩
-      let s₁ : Steps := ⟨mc₁, mc₂ + s.la⟩
-      let s₂ : Steps := ⟨mc₂, s.la⟩
-      obtain ⟨_, _⟩ := s
-      exact ⟨s₁, (ih₁ s₁).mp h₁, s₂, (ih₂ s₂).mp h₂, by simp [compose, s₁, s₂] at ⊢ hmc; exact hmc.symm⟩
-    . intro ⟨s₁, h₁, s₂, h₂, hc⟩
-      obtain ⟨hs₁, hs₂⟩ := compose_sum hc
-      obtain ⟨hsla₁, rfl⟩ := compose_eq.mp hc
-      simp [stepsSum] at hs₁ hs₂
-      refine ⟨s₁.m, s₂.m, rfl, ?_, (ih₂ s₂).mpr h₂⟩
-      have ih₁ := (ih₁ s₁).mpr h₁
-      rw [hsla₁] at ih₁; exact ih₁
+    . rintro ⟨_, _, hr₁, hr₂, mc₁, mc₂, hmc, rfl, rfl⟩
+      exact ⟨mc₁, (mc₂ + s.2), (ih₁ (mc₁, (mc₂ + s.2))).mp hr₁, mc₂, s.2, ⟨(ih₂ (mc₂, s.2)).mp hr₂, rfl⟩, Prod.ext hmc.symm rfl⟩
+    . rintro ⟨mc₁, lac₁, hr₁, mc₂, lac₂, ⟨hr₂, rfl⟩, rfl⟩
+      exact ⟨.right mc₁ (mc₂ + lac₂) [], .right mc₂ lac₂ [], (ih₁ (mc₁, (mc₂ + lac₂))).mpr hr₁, (ih₂ (mc₂, lac₂)).mpr hr₂, mc₁, mc₂, rfl, rfl, rfl⟩
   | star r b ihr ihb =>
-    simp only [N, sem]
-    have hnr : ∀ t ∈ N r, t.stepsSum ≤ n := λ t ht => (sem r).2 _ ((ihr t).mpr ht)
-    have hnb : ∀ t ∈ N b, t.stepsSum ≤ n := λ t ht => (sem b).2 _ ((ihb t).mpr ht)
-    by_cases hs : s.stepsSum ≤ n
-    · exact star_N _ _ _ _ (λ t _ => ihr t) (λ t _ => ihb t) hnr s hs
-    · constructor
-      · intro h
-        have := (star (sem r) (sem b)).2 _ h
-        simp [word_steps, stepsSum] at this hs; omega
-      · intro h
-        have := (starN_induct (N r) (λ t => t.stepsSum ≤ n) ?_ _ (N b) hnb s h); contradiction
-        intro s₁ _ _ h₁ _ hc
-        rw [← (compose_sum hc).1]; exact hnr s₁ h₁
+    simp [nullable, sem, N, word_steps];
+    constructor
+    . intro h
+      have hn := (star (sem r) (sem b)).2 _ h
+      simp [word_steps] at hn
+      have key : ∀ w, Operators.star_help (sem r).1 (sem b).1 w → ∀ t : Nat × Nat, w = .right t.1 t.2 [] → ∀ k, t.1 ≤ k →
+          t ∈ Nat.repeat (λ acc => (N b) ++ ((N r).flatMap λ (mc₁, lac₁) => (acc.filter λ (mc₂, lac₂) => lac₁ == mc₂ + lac₂).map λ (mc₂, lac₂) => (mc₁ + mc₂, lac₂))) k (N b) := by
+        intro w h
+        induction h with
+        | inUnit w hb =>
+          rintro t rfl k _
+          cases k with
+          | zero => exact (ihb t).mp hb
+          | succ k => exact List.mem_append.mpr (.inl ((ihb t).mp hb))
+        | inConcat w₁ w₂ w hw₁ hw₂ hwc ih =>
+          rintro t rfl k hk
+          obtain ⟨mc₁, mc₂, hmc, rfl, rfl⟩ := hwc
+          cases mc₁ with
+          | zero =>
+            have ht : (mc₂, t.2) = t := Prod.ext (by simp at hmc ⊢; omega) rfl
+            exact ht ▸ ih (mc₂, t.2) rfl k (by simp; omega)
+          | succ m =>
+            cases k with
+            | zero => omega
+            | succ k =>
+              have hr := (ihr (_, _)).mp hw₁
+              have ht := ih (mc₂, t.2) rfl k (by simp; omega)
+              refine List.mem_append.mpr (.inr (List.mem_flatMap.mpr ⟨_, hr, List.mem_map.mpr ⟨(mc₂, t.2), List.mem_filter.mpr ⟨ht, by simp⟩, ?_⟩⟩))
+              exact Prod.ext hmc.symm rfl
+      exact key _ h s rfl _ (by omega)
+    . intro h
+      have key : ∀ k, ∀ t : Nat × Nat,
+          t ∈ Nat.repeat (λ acc => (N b) ++ ((N r).flatMap λ (mc₁, lac₁) => (acc.filter λ (mc₂, lac₂) => lac₁ == mc₂ + lac₂).map λ (mc₂, lac₂) => (mc₁ + mc₂, lac₂))) k (N b) →
+          Operators.star_help (sem r).1 (sem b).1 (.right t.1 t.2 []) := by
+        intro k
+        induction k with
+        | zero => intro t ht; exact .inUnit _ ((ihb t).mpr ht)
+        | succ k ih =>
+          intro t ht
+          rcases List.mem_append.mp ht with hb | hc
+          · exact .inUnit _ ((ihb t).mpr hb)
+          · obtain ⟨⟨mc₁, lac₁⟩, hr, hc⟩ := List.mem_flatMap.mp hc
+            obtain ⟨⟨mc₂, lac₂⟩, hf, rfl⟩ := List.mem_map.mp hc
+            obtain ⟨ha, hl⟩ := List.mem_filter.mp hf
+            simp at hl
+            subst hl
+            exact .inConcat _ _ _ ((ihr (_, _)).mpr hr) (ih _ ha) ⟨mc₁, mc₂, rfl, rfl, rfl⟩
+      exact key _ s h
   | lb r ih =>
-    simp [sem, N, nullable_lookbehind]
-    constructor
-    . intro ⟨hm, h⟩; exact ⟨⟨n - s.la, s.la⟩, (ih ⟨n - s.la, s.la⟩).mp h, by obtain ⟨_, _⟩ := s; simp at ⊢ hm; exact hm.symm⟩
-    . intro ⟨t, ht, htm, hla⟩; obtain ⟨hmm, hla⟩ := hla; exact ⟨by simp, by rw [← htm]; exact (ih t).mpr ht⟩
+    obtain ⟨mc, lac⟩ := s
+    cases mc <;> simp [nullable, sem, N, word_steps, lookbehind];
+    rename_i n
+    exact ⟨λ h => ⟨_, (ih (_, lac)).mp h, by have hb := (sem r).2 _ h; simp [word_steps] at hb; omega⟩, λ ⟨mc, hr, hn⟩ => by subst hn; rw [Nat.add_sub_cancel]; exact (ih (mc, lac)).mpr hr⟩
   | la r ih =>
-    simp [sem, N, nullable_lookahead, List.mem_filterMap]
-    constructor
-    · intro ⟨hm, h⟩
-      exact ⟨⟨s.la, 0⟩, (ih ⟨s.la, 0⟩).mp h, by obtain ⟨_, _⟩ := s; simp at hm; simp [hm]⟩
-    · intro ⟨⟨sm, sla⟩, hs, ⟨hla, hm⟩⟩
-      simp at hla hm
-      subst hla hm
-      exact ⟨rfl, (ih ⟨sm, 0⟩).mpr hs⟩
+    obtain ⟨mc, lac⟩ := s
+    cases mc <;> simp [nullable, sem, N, word_steps, lookahead, Operators.lookahead];
+    exact ih (lac, 0)
+  | mStep r ih =>
+    obtain ⟨mc, lac⟩ := s
+    cases mc <;> simp [nullable, sem, N, matchStep, Operators.matchStep]
+    rename_i mc
+    exact ih (mc, lac)
+  | laStep r ih =>
+    obtain ⟨mc, lac⟩ := s
+    cases lac <;> simp [nullable, sem, N, laStep, Operators.laStep]
+    rename_i lac
+    exact ih (mc, lac)
 
 end Nullability

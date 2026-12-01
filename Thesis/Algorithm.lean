@@ -9,14 +9,14 @@ import Thesis.Semantics.kLang.«4_DerivativeAcceptance»
 
 namespace Algorithm
 
-open SRegex
+open Expr
 open StructuredWords
 open kStructuredWords
 open kOperators
 open kNullabilityLaws
 open kDerivatives
 open DerCorrectHelpers
-open SRegexDerivatives
+open ExprDerivatives
 open Nullability
 open NullabilityHelpers
 open DerCorrect
@@ -25,20 +25,20 @@ open kDerAccept
 open Steps
 
 -- Definition 5.1.2 (Matching algorithm).
-def findAllMatches [DecidableEq α] (r : SRegex α n) (w : List α) : List Steps := N (xD w (r))
+def findAllMatches [DecidableEq α] (r : Expr α n) (w : List α) : List (Nat × Nat) := N (xD w (r))
 
 
-theorem algorithm_correctness [DecidableEq α] (r : SRegex α n) (w : List α) (s : Steps) :
-    s ∈ findAllMatches r w ↔ nullable (xder w (sem r)) s.m s.la := by
+theorem algorithm_correctness [DecidableEq α] (r : Expr α n) (w : List α) (s : Nat × Nat) :
+    s ∈ findAllMatches r w ↔ nullable (xder w (sem r)) s.1 s.2 := by
   have hx : ∀ u, xder w (sem r) u ↔ sem (xD w r) u := by
     intro u; exact xder_correct w r u
   constructor
   · intro h; exact (hx _).mpr ((N_correct _ s).mpr h)
   · intro hn; exact (N_correct _ s).mp ((hx _).mp hn)
 
-theorem algorithm_correctness' [DecidableEq α] (r : SRegex α n) (w : List α) (s : Steps) : s ∈ findAllMatches r w ↔ (sem r) (wordToSWord w s) := by
-  refine (algorithm_correctness r w s).trans ((xder_nullable_iff (sem r) w s.m s.la).trans ?_)
-  have key : ∀ u, is_split w s.m s.la u ↔ u = wordToSWord w s := by
+theorem algorithm_correctness' [DecidableEq α] (r : Expr α n) (w : List α) (s : Nat × Nat) : s ∈ findAllMatches r w ↔ (sem r) (wordToSWord w s) := by
+  refine (algorithm_correctness r w s).trans ((xder_nullable_iff (sem r) w s.1 s.2).trans ?_)
+  have key : ∀ u, is_split w s.1 s.2 u ↔ u = wordToSWord w s := by
     obtain ⟨m, la⟩ := s
     intro u
     constructor

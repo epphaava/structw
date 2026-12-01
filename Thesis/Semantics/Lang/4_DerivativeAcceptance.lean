@@ -38,35 +38,3 @@ theorem derLA_word_iff {α} (L : Lang α) (mcount lacount : Nat) (la : List α) 
     have := ih (derLA z L) (mcount) (lacount.succ)
     simp [Nat.add_assoc, Nat.one_add, derLA] at ⊢ this
     exact this
-/-
--- Theorem 3.2.1 (Derivative characterization of membership).
-theorem membership_left_iff_nullable (l : Lang α) (lb : NEList α) (main la : List α) :
-    l (.left lb main la) ↔ nullable (derLA_word la (der_word main (derLB_word (toList lb) l))) main.length la.length := by
-  have hlb := derLB_word_iff l lb.fst lb.snd main la
-  have hla := derLA_word_iff (der_word main (derLB_word (toList lb) l)) main.length 0 la
-  rw [Nat.zero_add] at hla
-  unfold nullable
-  refine Iff.trans ?_ hla.symm
-  cases main with
-  | nil => exact hlb.symm
-  | cons y ys =>
-    have hder := der_word_iff (derLB_word (toList lb) l) 0 y ys la
-    rw [Nat.zero_add] at hder
-    exact hlb.symm.trans hder.symm
-
-theorem membership_middle_iff_nullable (L : Lang α) (mcount : Nat) (main : NEList α) (la : List α) :
-    L (.middle mcount main la) ↔ nullable (derLA_word la (der_word (toList main) L)) (mcount + (toList main).length) la.length := by
-  have hla := derLA_word_iff (der_word (toList main) L) (mcount + (toList main).length) 0 la
-  rw [Nat.zero_add] at hla
-  exact (der_word_iff L mcount main.fst main.snd la).symm.trans hla.symm
-
-theorem membership_right_iff_nullable (L : Lang α) (mcount lacount : Nat) (la : List α) :
-    L (.right mcount lacount la) ↔ nullable (derLA_word la L) mcount (lacount + la.length) :=
-  (derLA_word_iff L mcount lacount la).symm
-
-
-/-- Theorem 3.2.2 — existential derivative and indexed nullability. -/
-theorem xder_nullable_iff {α} (l : Lang α) (w : List α) (mc lac : Nat) :
-    nullable (xder w l) mc lac ↔ ∃ u, is_split w mc lac u ∧ l u :=
-  (xder_right_iff l w mc lac).trans (exists_split_iff l w mc lac).symm
- -/

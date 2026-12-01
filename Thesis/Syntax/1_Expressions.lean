@@ -1,7 +1,7 @@
 import Thesis.Semantics.kLang.«1_StructuredWords»
 import Thesis.Semantics.kLang.«2_Operators»
 
-namespace SRegex
+namespace Expr
 
 open StructuredWords
 open kStructuredWords
@@ -14,81 +14,46 @@ structure Steps where
   la : Nat := 0
 deriving Repr, DecidableEq
 
-namespace Steps
-
-def zeroSteps : Steps := {}
-
-def addSteps (s₁ s₂ : Steps) : Steps := ⟨s₁.m + s₂.m, s₁.la + s₂.la⟩
-
-def lbStep (ss : List Steps) : List Steps := ss.filter (λ s => s.m = 0 ∧ s.la = 0)
-prefix:max "↑₁" => lbStep
-
-def mStepSingle (s : Steps) : Steps := {s with m := s.m.succ}
-def mStep (ss : List Steps) : List Steps := (ss.filter (·.la = 0)).map mStepSingle
-prefix:max "↑₂" => mStep
-
-
-def laStepSingle (s : Steps) : Steps := {s with la := s.la.succ}
-def laStep (ss : List Steps) : List Steps := ss.map laStepSingle
-prefix:max "↑₃" => laStep
-
-def stepsSum (s : Steps) : Nat := .add s.m s.la
-
-def maxSum : List Steps → Nat
-  | [] => 0
-  | s :: ss => max (Steps.stepsSum s) (maxSum ss)
-
-end Steps
-
 open Steps
-inductive SRegex (α : Type) : Nat →  Type
-| empty {n} : SRegex α n
-| unit {n} : (ss : List Steps) → (∀ s ∈ ss, s.stepsSum ≤ n) → SRegex α n
-| top {n} : (ss : List Steps) → (∀ s ∈ ss, s.stepsSum ≤ n) → SRegex α n
-| symbol {n} : α → (ss : List Steps) → (∀ s ∈ ss, s.stepsSum ≤ n) → SRegex α n
-| plus : SRegex α n → SRegex α n → SRegex α n
-| intersection : SRegex α n → SRegex α n → SRegex α n
-| complement : SRegex α n → SRegex α n → SRegex α n
-| mult : SRegex α n → SRegex α n → SRegex α n
-| star : SRegex α n → SRegex α n → SRegex α n
-| la : SRegex α n → SRegex α n
-| lb : SRegex α n → SRegex α n
+inductive Expr (α : Type) : Nat →  Type
+| empty {n} : Expr α n
+| unit {n} : Expr α n
+| top {n} : Expr α n
+| symbol {n} : α → Expr α n
+| plus : Expr α n → Expr α n → Expr α n
+| intersection : Expr α n → Expr α n → Expr α n
+| complement : Expr α n → Expr α n → Expr α n
+| mult : Expr α n → Expr α n → Expr α n
+| star : Expr α n → Expr α n → Expr α n
+| la : Expr α n → Expr α n
+| lb : Expr α n → Expr α n
+--| lbStep : Expr α n → Expr α (n.succ)
+| mStep : Expr α n → Expr α (n.succ)
+| laStep : Expr α n → Expr α (n.succ)
 
-notation "∅" => SRegex.empty
-notation "I" => SRegex.unit
-notation "T" => SRegex.top
-prefix:max "#" => SRegex.symbol
-infixr:30 " + " => SRegex.plus
-infixl:55 " & " => SRegex.intersection
-infixl:30 " -" => SRegex.complement
-infixr:60 " • " => SRegex.mult
-postfix:max "*" => SRegex.star
-prefix:max "◁" => SRegex.lb
-prefix:max "▷" => SRegex.la
 
-def sem.steps (s : Steps) (hs : s.stepsSum ≤ n) (l : kLang α 0) : kLang α n := ⟨λ w =>
-  match w with
-  | .left lb main la => s.m = 0 ∧ s.la = 0 ∧ l (.left lb main la)
-  | .middle mc main la => s.la = 0 ∧ s.m = mc ∧ l (.middle 0 main la)
-  | .right mc lac la => s.m = mc ∧ s.la = lac ∧ l (.right 0 0 la),
-  λ w h => by
-  match w with
-  | .left .. => simp [word_steps]
-  | .middle .. | .right .. =>
-    obtain ⟨h₁, h₂, _⟩ := h
-    simp [word_steps, stepsSum] at hs ⊢
-    omega⟩
+notation "∅" => Expr.empty
+notation "I" => Expr.unit
+notation "T" => Expr.top
+prefix:max "#" => Expr.symbol
+infixr:30 " + " => Expr.plus
+infixl:55 " & " => Expr.intersection
+infixl:30 " -" => Expr.complement
+infixr:60 " • " => Expr.mult
+postfix:max "*" => Expr.star
+prefix:max "◁" => Expr.lb
+prefix:max "▷" => Expr.la
+prefix:max "↑₁" => Expr.lbStep
+prefix:max "↑₂" => Expr.mStep
+prefix:max "↑₃" => Expr.laStep
 
-def sem.atom (ss : List Steps) (hss : ∀ s ∈ ss, s.stepsSum ≤ n) (l : kLang α 0) : kLang α n :=
-  ⟨λ w => ∃ s, ∃ h : s ∈ ss, steps s (hss s h) l w,
-   λ w ⟨s, h, hw⟩ => (steps s (hss s h) l).2 w hw⟩
 
-def sem [DecidableEq α] (r : SRegex α n): kLang α n :=
+def sem [DecidableEq α] (r : Expr α n): kLang α n :=
   match r with
   | .empty => ∅
-  | .unit ss h => sem.atom ss h I
-  | .top ss h => sem.atom ss h T
-  | .symbol a ss h => sem.atom ss h (#a)
+  | .unit => I
+  | .top => T
+  | .symbol a => #a
   | .plus r₁ r₂ => sem r₁ ∪ sem r₂
   | .intersection r₁ r₂ => sem r₁ ∩ sem r₂
   | .complement r₁ r₂ => sem r₁ - sem r₂
@@ -96,5 +61,9 @@ def sem [DecidableEq α] (r : SRegex α n): kLang α n :=
   | .star r b => star (sem r) (sem b)
   | .lb r => ◁ (sem r)
   | .la r => ▷ (sem r)
+  --| .lbStep r => ↑₁(sem r)
+  | .mStep r => ↑₂(sem r)
+  | .laStep r => ↑₃(sem r)
 
-end SRegex
+
+end Expr

@@ -178,13 +178,6 @@ theorem derLB_la (a : α) (l : Lang α) : derLB a (▷ l) ≐ ▷ (derLB a l) :=
   | .middle mcount _ _  => cases mcount <;> simp [derLB, lookahead, toList]
   | .right mcount lacount la => cases mcount <;> cases lacount <;> cases la <;> simp [derLB, lookahead, toList]
 
-/- theorem derLB_lbStep (a : α) (l : Lang α) : derLB a (↑₁ l) ≐ ↑₁ (derLB a l) := by
-  intro w
-  match w with
-  | .left lbcount _ _ _   => rcases lbcount with _ | _ | _ <;> simp [derLB, lbStep, toList]
-  | .middle lbcount mcount _ _  => rcases lbcount with _ | _ | _ <;> cases mcount <;> simp [derLB, lbStep]
-  | .right lbcount mcount lacount _ => rcases lbcount with _ | _ | _ <;> cases mcount <;> cases lacount <;> simp [derLB, lbStep]
- -/
 theorem derLB_matchStep (a : α) (l : Lang α) : derLB a (↑₂ l) ≐ ∅ := by
   intro w
   match w with

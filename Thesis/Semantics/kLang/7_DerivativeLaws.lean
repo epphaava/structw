@@ -89,7 +89,7 @@ theorem der_la (a : α) (l : kLang α n) : der a (▷ l) ≐ (∅ : kLang α n.s
 theorem der_matchStep (a : α) (l : kLang α n) : der a (↑₂ l) ≐ ↑₂ (der a l) := by
   exact derLaws.der_matchStep a l.1
 
-theorem der_LAStep (a : α) (l : kLang α n) : der a (↑₃ l) ≐ (∅ : kLang α n.succ) := by
+theorem der_laStep (a : α) (l : kLang α n) : der a (↑₃ l) ≐ (∅ : kLang α n.succ) := by
   exact derLaws.der_laStep a l.1
 
 end kderLaws

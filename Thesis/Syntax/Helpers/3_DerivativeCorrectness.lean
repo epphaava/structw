@@ -7,28 +7,14 @@ import Thesis.Semantics.kLang.«7_DerivativeLaws»
 
 namespace DerCorrectHelpers
 
-open SRegex
-open SRegexDerivatives
+open Expr
+open ExprDerivatives
 
 open derLaws
 open StructuredWords
 open kStructuredWords
 open kOperators
 open Operators (star_help)
-
-theorem atom_iff {α} {n : Nat} (ss : List Steps) (hss : ∀ s ∈ ss, s.stepsSum ≤ n)
-    (l : kLang α 0) (w : Word α) :
-    sem.atom ss hss l w ↔ ∃ s, ∃ h : s ∈ ss, sem.steps s (hss s h) l w := Iff.rfl
-
-theorem atom_map_iff {α} {n : Nat} (f : Steps → Steps) (ss : List Steps)
-    (hss : ∀ s ∈ ss.map f, s.stepsSum ≤ n) (l : kLang α 0) (w : Word α) :
-    sem.atom (ss.map f) hss l w ↔
-      ∃ s, ∃ h : s ∈ ss, sem.steps (f s) (hss (f s) (List.mem_map_of_mem h)) l w := by
-  simp only [sem.atom]
-  constructor
-  · rintro ⟨t, ht, h⟩; obtain ⟨s, hs, rfl⟩ := List.mem_map.mp ht; exact ⟨s, hs, h⟩
-  · rintro ⟨s, hs, h⟩; exact ⟨f s, List.mem_map_of_mem hs, h⟩
-
 
 
 theorem concat_congr {α} {k₁ k₂ l₁ l₂ : kLang α n} (hk : k₁ ≐ k₂) (hl : l₁ ≐ l₂) :  k₁ • l₁ ≐ k₂ • l₂ := by
@@ -58,8 +44,8 @@ theorem star_congr {α} {l₁ l₂ b₁ b₂ : kLang α n} (hl : l₁ ≐ l₂) 
 @[simp] theorem symb_right {α} (a : α) (mc lac : Nat) (la : List α) :
     ¬ Operators.symb a (.right mc lac la) := by simp [Operators.symb]
 
-theorem sem_cast {α} [DecidableEq α] (e : m = k) (p : SRegex α m = SRegex α k)
-    (x : SRegex α k) (w : Word α) : (sem (Eq.mpr p x)).val w ↔ (sem x).val w := by
+theorem sem_cast {α} [DecidableEq α] (e : m = k) (p : Expr α m = Expr α k)
+    (x : Expr α k) (w : Word α) : (sem (Eq.mpr p x)).val w ↔ (sem x).val w := by
   subst e; rfl
 
 end DerCorrectHelpers
