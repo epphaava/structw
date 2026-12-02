@@ -27,7 +27,6 @@ inductive Expr (α : Type) : Nat →  Type
 | star : Expr α n → Expr α n → Expr α n
 | la : Expr α n → Expr α n
 | lb : Expr α n → Expr α n
---| lbStep : Expr α n → Expr α (n.succ)
 | mStep : Expr α n → Expr α (n.succ)
 | laStep : Expr α n → Expr α (n.succ)
 
@@ -61,7 +60,6 @@ def sem [DecidableEq α] (r : Expr α n): kLang α n :=
   | .star r b => star (sem r) (sem b)
   | .lb r => ◁ (sem r)
   | .la r => ▷ (sem r)
-  --| .lbStep r => ↑₁(sem r)
   | .mStep r => ↑₂(sem r)
   | .laStep r => ↑₃(sem r)
 
