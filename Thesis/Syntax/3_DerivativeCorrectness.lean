@@ -56,6 +56,7 @@ theorem der_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : der a (sem 
     exact concat_congr (star_congr (derLA_correct a r) (λ _ => Iff.rfl)) hb w
   | .lb r => exact der_lb a (sem r) w
   | .la r => exact der_la a (sem r) w
+  | .lbStep r => exact der_correct a r w
   | .mStep r =>
     refine (der_matchStep a (sem r) w).trans ?_
     match w with
@@ -94,6 +95,7 @@ theorem derLB_correct {α} [DecidableEq α] (a : α) (r : Expr α n): derLB a (s
     | .right 0 lac [] => exact derLB_correct a r (.right lac 0 [])
     | .right 0 lac (z :: zs) => exact derLB_correct a r (.middle lac (z, zs) [])
     | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => simp [Expr.sem, DLB, lookahead, Operators.lookahead]
+  | .lbStep r => exact derLB_correct a r w
   | .mStep r => exact kderLBLaws.derLB_matchStep a (sem r) w
   | .laStep r => exact kderLBLaws.derLB_laStep a (sem r) w
 
@@ -125,6 +127,7 @@ theorem derLA_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : derLA a (
     | .right 0 lac [] => exact der_correct a r (.right lac 0 [])
     | .right 0 lac (z :: zs) => exact der_correct a r (.middle lac (z, zs) [])
     | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => simp [DLA, sem,  lookahead, Operators.lookahead]
+  | .lbStep r => exact derLA_correct a r w
   | .mStep r =>
     refine (kderLALaws.derLA_matchStep a (sem r) w).trans ?_
     match w with

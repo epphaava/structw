@@ -16,6 +16,7 @@ def D [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .complement r₁ r₂ => (D a r₁) - (D a r₂)
   | .mult r₁ r₂ => ((D a r₁) • (DLB a r₂)) + ((DLA a r₁) • (D a r₂))
   | .star r b => (Expr.star (DLA a r) I) • ((D a b) + ((D a r) • (Expr.star (DLB a r) (DLB a b))))
+  | .lbStep r => ↑₁(D a r)
   | .mStep r => ↑₂(D a r)
 
 def DLB [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
@@ -30,6 +31,7 @@ def DLB [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .star r b => .star (DLB a r) (DLB a b)
   | .lb r => ◁ (D a r)
   | .la r => ▷ (DLB a r)
+  | .lbStep r => ↑₁(DLB a r)
 
 def DLA [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .empty | .symbol _ => ∅
@@ -42,6 +44,7 @@ def DLA [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .star r b => .star (DLA a r) (DLA a b)
   | .lb r => ◁(DLA a r)
   | .la r => ▷(D a r)
+  | .lbStep r => ↑₁(DLA a r)
   | .mStep r => ↑₂(DLA a r)
   | .laStep r => ↑₃(DLA a r)
 

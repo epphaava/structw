@@ -74,6 +74,9 @@ def lookahead (l : kLang α n) : kLang α n := ⟨▷ l.1, λ w h => by
   | .right 0 lac (_ :: _) => have := l.2 _ h; simp [word_steps] at ⊢ this; exact this⟩
 prefix:max "▷" => lookahead
 
+def lbStep (l : kLang α n) : kLang α (n.succ) := ⟨↑₁ l.1, λ w h => Nat.le_succ_of_le (l.2 w h)⟩
+prefix:max "↑₁" => lbStep
+
 def matchStep (l : kLang α n) : kLang α (n.succ) := ⟨↑₂ l.1, λ w h => by
   match w with
   | .middle (_ + 1) .. => have hb := l.2 _ h; simp [word_steps] at hb ⊢; omega

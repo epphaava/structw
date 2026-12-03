@@ -125,6 +125,7 @@ def N {α} (r : Expr α n) : List (Nat × Nat) :=
   | .star r b => n.repeat (λ acc => (N b) ++ ((N r).flatMap λ (mc₁, lac₁) => (acc.filter λ (mc₂, lac₂) => lac₁ == mc₂ + lac₂).map λ (mc₂, lac₂) => (mc₁ + mc₂, lac₂))) (N b)
   | .lb r => ((N r).filter (λ p => Nat.add p.1 p.2 = n)).map (λ p => (0, p.2))
   | .la r => ((N r).filter (λ p => p.2 = 0)).map (λ p => (0, p.1))
+  | .lbStep r => N r
   | .mStep r => (N r).map (λ p => (p.1.succ, p.2))
   | .laStep r => (N r).map (λ p => (p.1, p.2.succ))
 
@@ -207,6 +208,7 @@ theorem N_correct [DecidableEq α] (r : Expr α n) (s : Nat × Nat) : nullable (
     obtain ⟨mc, lac⟩ := s
     cases mc <;> simp [nullable, sem, N, word_steps, lookahead, Operators.lookahead];
     exact ih (lac, 0)
+  | lbStep r ih => exact ih s
   | mStep r ih =>
     obtain ⟨mc, lac⟩ := s
     cases mc <;> simp [nullable, sem, N, matchStep, Operators.matchStep]
