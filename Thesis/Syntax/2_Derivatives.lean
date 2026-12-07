@@ -23,7 +23,7 @@ def DLB [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .empty | .mStep _ | .laStep _ => ∅
   | .unit => I - ↑₃I
   | .top => T - (↑₂T + ↑₃T)
-  | .symbol b => #b - (↑₂ #b + ↑₃ #b)
+  | .symbol b => #b
   | .plus r₁ r₂ => (DLB a r₁) + (DLB a r₂)
   | .intersection r₁ r₂ => (DLB a r₁) & (DLB a r₂)
   | .complement r₁ r₂ => (DLB a r₁) - (DLB a r₂)
