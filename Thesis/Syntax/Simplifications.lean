@@ -28,13 +28,14 @@ theorem mStepInter [DecidableEq α] (e₁ e₂ : Expr α n) : sem (↑₂e₁ & 
 theorem laStepInter [DecidableEq α] (e₁ e₂ : Expr α n) : sem (↑₃e₁ & ↑₃e₂) ≐ sem (↑₃(e₁ & e₂)) := by
   intro w; rcases w with _ | ⟨_, _, _⟩ | ⟨_, _ | _, _⟩ <;> simp [sem, intersection, laStep, Operators.intersection, Operators.laStep]
 
-theorem mStepCompl [DecidableEq α] (e₁ e₂ : Expr α n) : sem (↑₂e₁ - ↑₂e₂) ≐ sem (↑₂ (e₁ - e₂)) := by
+theorem lblbStepCompl [DecidableEq α] (e₁ e₂ : Expr α n) : sem (↑₁e₁ - ↑₁e₂) ≐ sem (↑₁ (e₁ - e₂)) := by
+  intro w; simp [sem, complement, lbStep, Operators.complement, Operators.lbStep]
+
+theorem mmStepCompl [DecidableEq α] (e₁ e₂ : Expr α n) : sem (↑₂e₁ - ↑₂e₂) ≐ sem (↑₂ (e₁ - e₂)) := by
   intro w; rcases w with _ | ⟨_ | _, _, _⟩ | ⟨_ | _, _, _⟩ <;> simp [sem, complement, matchStep, Operators.complement, Operators.matchStep]
 
-theorem laStepCompl [DecidableEq α] (e₁ e₂ : Expr α n) : sem (↑₃e₁ - ↑₃e₂) ≐ sem (↑₃(e₁ - e₂)) := by
+theorem lalaStepCompl [DecidableEq α] (e₁ e₂ : Expr α n) : sem (↑₃e₁ - ↑₃e₂) ≐ sem (↑₃(e₁ - e₂)) := by
   intro w; rcases w with _ | ⟨_, _, _⟩ | ⟨_, _ | _, _⟩ <;> simp [sem, complement, laStep, Operators.complement, Operators.laStep]
-
-
 
 -- concat
 
