@@ -220,4 +220,8 @@ theorem N_correct [DecidableEq α] (r : Expr α n) (s : Nat × Nat) : nullable (
     rename_i lac
     exact ih (mc, lac)
 
+theorem N''' [DecidableEq α] (r : Expr α n) (s : Nat × Nat) (h : s ∈ N r) : Nat.add s.1 s.2 ≤ n := by
+  have hn := (N_correct r s).mpr h
+  exact (sem r).2 _ hn
+
 end Nullability
