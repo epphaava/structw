@@ -19,12 +19,12 @@ theorem derLA_empty (a : α) : derLA a ∅ ≐ ∅ := by
   | .middle _ _ _ => simp [derLA, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLA, empty]
 
-theorem derLA_unit (a : α) : derLA a I ≐ ↑₃ I := by
+theorem derLA_unit (a : α) : derLA a I ≐ ↑ 0 1 I := by
   intro w
   match w with
-  | .left _ _ _ => simp [laStep, derLA]
-  | .middle _ _ _ => simp [laStep, derLA]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [laStep, derLA, unit]
+  | .left _ _ _ => simp [step, derLA]
+  | .middle _ _ _ => simp [step, derLA, unit]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [step, derLA, unit]
 
 theorem derLA_top (a : α) : derLA a T ≐ ↑₃ T := by
   intro w

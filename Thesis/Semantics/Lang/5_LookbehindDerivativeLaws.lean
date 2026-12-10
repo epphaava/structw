@@ -19,29 +19,29 @@ theorem derLB_empty (a : α) : derLB a ∅ ≐ ∅ := by
   | .middle mcount _ _ => cases mcount <;> simp [derLB, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, empty]
 
-theorem derLB_unit (a : α) : derLB a I ≐ (I - ↑₃ I) := by
+theorem derLB_unit (a : α) : derLB a I ≐ (I - ↑ 0 1 I) := by
   intro w
   match w with
-  | .left _ _ _ => simp [complement, derLB, laStep, unit]
-  | .middle mcount _ _ => cases mcount <;> simp [complement, derLB, laStep, unit, toList]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [complement, derLB, laStep, unit]
+  | .left _ _ _ => simp [complement, derLB, step, unit]
+  | .middle mcount _ _ => cases mcount <;> simp [complement, derLB, step, unit, toList]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [complement, derLB, step, unit]
 
-theorem derLB_top (a : α) : derLB a T ≐ (T - (↑₂ T ∪ ↑₃ T )) := by
+theorem derLB_top (a : α) : derLB a T ≐ (↑ 0 0 T) := by
   intro w
   match w with
-  | .left _ _ _ => simp [union, complement, derLB, matchStep, laStep, top]
-  | .middle mcount _ _ => cases mcount <;> simp [union, complement, derLB, matchStep, laStep, top]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [union, complement, derLB, matchStep, laStep, top]
+  | .left _ _ _ => simp [derLB, step, top]
+  | .middle mcount _ _ => cases mcount <;> simp [derLB, step, top]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step, top]
 
-theorem derLB_symb (a b : α) : derLB b (#a) ≐ (#a - (↑₂ #a ∪ ↑₃ #a)):= by
+theorem derLB_symb (a b : α) : derLB b (#a) ≐ (↑ 0 0 (#a)):= by
   intro w
   match w with
-  | .left _ _ _ => simp [derLB, complement, union, matchStep, laStep, symb]
+  | .left _ _ _ => simp [derLB, step, symb]
   | .middle mcount (y, ys) _ =>
     cases mcount with
-    | zero => cases ys <;> simp [derLB, complement, union, matchStep, laStep, symb, toList, Eq.comm]
-    | succ n => simp [derLB, complement, union, matchStep, laStep, symb]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, complement, union, matchStep, laStep, symb]
+    | zero => cases ys <;> simp [derLB, step, step, symb, toList, Eq.comm]
+    | succ n => simp [derLB, step, step, symb]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step, step, symb]
 
 theorem derLB_union (a : α) (k l : Lang α) : derLB a (k ∪ l) ≐ derLB a k ∪ derLB a l := by
   intro w
@@ -178,18 +178,27 @@ theorem derLB_la (a : α) (l : Lang α) : derLB a (▷ l) ≐ ▷ (derLB a l) :=
   | .middle mcount _ _  => cases mcount <;> simp [derLB, lookahead, toList]
   | .right mcount lacount la => cases mcount <;> cases lacount <;> cases la <;> simp [derLB, lookahead, toList]
 
-theorem derLB_matchStep (a : α) (l : Lang α) : derLB a (↑₂ l) ≐ ∅ := by
+theorem derLB_step_zero (a : α) (l : Lang α) : derLB a (↑ 0 0 l) ≐ ↑ 0 0 (derLB a l) := by
   intro w
   match w with
-  | .left _ _ _   => simp [derLB, matchStep, empty]
-  | .middle mcount _ _  => cases mcount <;> simp [derLB, matchStep, empty]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, matchStep, empty]
+  | .left _ _ _   => simp [derLB, step]
+  | .middle mcount _ _  => cases mcount <;> simp [derLB, step]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step]
 
-theorem derLB_LAStep (a : α) (l : Lang α) : derLB a (↑₃ l) ≐ ∅  := by
+
+theorem derLB_step_succ (a : α) (mc lac : Nat) (l : Lang α) : derLB a (↑ mc.succ lac.succ l) ≐ ∅ := by
+  intro w
+  match w with
+  | .left _ _ _   => simp [derLB, step, empty]
+  | .middle mcount _ _  => cases mcount <;> simp [derLB, step, empty]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step, empty]
+
+
+/- theorem derLB_LAStep (a : α) (l : Lang α) : derLB a (↑₃ l) ≐ ∅  := by
   intro w
   match w with
   | .left _ _ _   => simp [derLB, laStep, empty]
   | .middle mcount _ _  => cases mcount <;> simp [derLB, laStep, empty]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, laStep, empty]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, laStep, empty] -/
 
 end derLBLaws

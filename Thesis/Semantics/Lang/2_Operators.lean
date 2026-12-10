@@ -92,20 +92,21 @@ def lookahead (l : Lang α) : Lang α := λ w =>
   | _ => False
 prefix:max "▷" => lookahead
 
-def lbStep (l : Lang α) : Lang α := l
-prefix:max "↑₁" => lbStep
+/- def lbStep (l : Lang α) : Lang α := l
+prefix:max "↑₁" => lbStep -/
 
-def matchStep (l : Lang α) : Lang α := λ w =>
+def step (mc lac : Nat) (l : Lang α) : Lang α := λ w =>
   match w with
-  | .middle (.succ mcount) main la => l (.middle mcount main la)
-  | .right (.succ mcount) mc la => l (.right mcount mc la)
-  | _ => False
-prefix:max "↑₂" => matchStep
+  | .left lb main la => mc = 0 ∧ lac = 0 ∧ l (.left lb main la)
+  | .middle mcount main la => mcount ≥ mc ∧ l (.middle (mcount - mc) main la)
+  | .right mcount lacount la => mcount ≥ mc ∧ lacount ≥ lac ∧ l (.right (mcount - mc) (lacount - lac) la)
+  --| _ => False
+prefix:max "↑" => step
 
-def laStep (l : Lang α) : Lang α := λ w =>
+/- def laStep : Lang α := λ w =>
   match w with
   | .right mcount (.succ lacount) la => l (.right mcount lacount la)
   | _ => False
-prefix:max "↑₃" => laStep
+prefix:max "↑₃" => laStep -/
 
 end Operators
