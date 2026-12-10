@@ -19,12 +19,12 @@ theorem derLB_empty (a : α) : derLB a ∅ ≐ ∅ := by
   | .middle mcount _ _ => cases mcount <;> simp [derLB, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, empty]
 
-theorem derLB_unit (a : α) : derLB a I ≐ (I - ↑ 0 1 I) := by
+theorem derLB_unit (a : α) : derLB a I ≐ (↑ 0 0 I) := by
   intro w
   match w with
-  | .left _ _ _ => simp [complement, derLB, step, unit]
-  | .middle mcount _ _ => cases mcount <;> simp [complement, derLB, step, unit, toList]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [complement, derLB, step, unit]
+  | .left _ _ _ => simp [derLB, step, unit]
+  | .middle mcount _ _ => cases mcount <;> simp [derLB, step, unit, toList]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step, unit]
 
 theorem derLB_top (a : α) : derLB a T ≐ (↑ 0 0 T) := by
   intro w
@@ -186,12 +186,20 @@ theorem derLB_step_zero (a : α) (l : Lang α) : derLB a (↑ 0 0 l) ≐ ↑ 0 0
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step]
 
 
-theorem derLB_step_succ (a : α) (mc lac : Nat) (l : Lang α) : derLB a (↑ mc.succ lac.succ l) ≐ ∅ := by
+theorem derLB_step_succ (a : α) (mc lac : Nat) (h : mc > 0 ∨ lac > 0) (l : Lang α)  : derLB a (↑ mc lac l) ≐ ∅ := by
   intro w
   match w with
-  | .left _ _ _   => simp [derLB, step, empty]
-  | .middle mcount _ _  => cases mcount <;> simp [derLB, step, empty]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step, empty]
+  | .left _ _ _   => simp [derLB, step, empty] <;> omega
+  | .middle mcount _ _  => cases mcount <;> simp [derLB, step, empty] <;> omega
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, step, empty] <;> omega
+
+
+theorem derLB_shift (a : α) (mc lac : Nat) (h : mc > 0 ∨ lac > 0) (l : Lang α) : derLB a (⇑ mc lac l) ≐ ∅ := by
+  intro w
+  match w with
+  | .left _ _ _   => simp [derLB, shift, empty] <;> omega
+  | .middle mcount _ _  => cases mcount <;> simp [derLB, shift, empty] <;> omega
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, shift, empty] <;> omega
 
 
 /- theorem derLB_LAStep (a : α) (l : Lang α) : derLB a (↑₃ l) ≐ ∅  := by

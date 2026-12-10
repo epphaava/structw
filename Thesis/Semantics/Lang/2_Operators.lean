@@ -98,10 +98,17 @@ prefix:max "↑₁" => lbStep -/
 def step (mc lac : Nat) (l : Lang α) : Lang α := λ w =>
   match w with
   | .left lb main la => mc = 0 ∧ lac = 0 ∧ l (.left lb main la)
-  | .middle mcount main la => mcount ≥ mc ∧ l (.middle (mcount - mc) main la)
-  | .right mcount lacount la => mcount ≥ mc ∧ lacount ≥ lac ∧ l (.right (mcount - mc) (lacount - lac) la)
-  --| _ => False
+  | .middle mc main la => lac = 0 ∧ l (.middle mc main la)
+  | .right mc lac la => l (.right mc lac la)
 prefix:max "↑" => step
+
+-- Removes exactly mc / lac from the word's match / lookahead counts.
+def shift (mc lac : Nat) (l : Lang α) : Lang α := λ w =>
+  match w with
+  | .left lb main la => mc = 0 ∧ lac = 0 ∧ l (.left lb main la)
+  | .middle mcount main la => lac = 0 ∧ mcount ≥ mc ∧ l (.middle (mcount - mc) main la)
+  | .right mcount lacount la => mcount ≥ mc ∧ lacount ≥ lac ∧ l (.right (mcount - mc) (lacount - lac) la)
+prefix:max "⇑" => shift
 
 /- def laStep : Lang α := λ w =>
   match w with

@@ -32,23 +32,23 @@ theorem der_unit (a : α) : der a I ≐ ∅ := by
   | .middle mcount _ _ => cases mcount <;> simp [der, unit, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [der, unit, empty]
 
-theorem der_top (a : α): (der a T) ≐ (↑₂ T - ↑₃ T) := by
+theorem der_top (a : α): (der a T) ≐ (↑ 1 0 T) := by
   intro w
   match w with
-  | .left _ _ _ => simp [complement, der, matchStep]
-  | .middle mcount _ _ => cases mcount <;> simp [complement, der, matchStep, laStep, top]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [complement, der, matchStep, laStep, top]
+  | .left _ _ _ => simp [der,step]
+  | .middle mcount _ _ => cases mcount <;> simp [complement, der, step, laStep, top]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [complement, der, step, laStep, top]
 
 
-theorem der_symb_match (a b: α) (h : a = b) : der b (#a) ≐ (↑₂ I - ↑₃ T) := by
+theorem der_symb_match (a b: α) (h : a = b) : der b (#a) ≐ ⇑ 1 0 (↑ 0 0 I) := by
   intro w
   match w with
-  | .left _ _ _ => simp [complement, der, matchStep, laStep]
-  | .middle mcount _ _ => cases mcount <;> simp [complement, der, matchStep, laStep, symb, unit, toList]
+  | .left _ _ _ => simp [der, shift]
+  | .middle mcount _ _ => cases mcount <;> simp [der, shift, step, symb, unit, toList]
   | .right mcount lacount _ =>
     cases mcount with
-    | zero => cases lacount <;> simp [complement, der, matchStep, laStep]
-    | succ mcount => cases mcount <;> cases lacount <;> simp [complement, der, matchStep, laStep, symb, unit, h, top]
+    | zero => cases lacount <;> simp [der, shift]
+    | succ mcount => cases mcount <;> cases lacount <;> simp [der, shift, step, symb, unit, h]
 
 theorem der_symb_no_match (a b: α) (h : ¬ (a = b)) : der b (#a) ≐ ∅ := by
   intro w
@@ -221,14 +221,14 @@ theorem der_la (a : α) (l : Lang α) : der a (▷ l) ≐ ∅  := by
   | .middle mcount _ _ => cases mcount <;> simp [der, empty, lookahead]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [der, lookahead, empty]
 
-theorem der_matchStep (a : α) (l : Lang α) : der a (↑₂ l) ≐ ↑₂ (der a l) := by
+theorem der_step (a : α) (l : Lang α) : der a (↑₂ l) ≐ ↑₂ (der a l) := by
   intro w
   match w with
   | .left _ _ _ => simp [der, matchStep]
   | .middle mcount _ _ => rcases mcount with _ | _ | _ <;> simp [der, matchStep]
   | .right mcount lacount _ => rcases mcount with _ | _ | _ <;> cases lacount <;> simp [der, matchStep]
 
-theorem der_laStep (a : α) (l : Lang α) : der a (↑₃ l) ≐ ∅ := by
+theorem der_shift (a : α) (l : Lang α) : der a (↑₃ l) ≐ ∅ := by
   intro w
   match w with
   | .left _ _ _ => simp [der, empty]

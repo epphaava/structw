@@ -19,19 +19,19 @@ theorem derLA_empty (a : α) : derLA a ∅ ≐ ∅ := by
   | .middle _ _ _ => simp [derLA, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLA, empty]
 
-theorem derLA_unit (a : α) : derLA a I ≐ ↑ 0 1 I := by
+theorem derLA_unit (a : α) : derLA a I ≐ ⇑ 0 1 I := by
   intro w
   match w with
-  | .left _ _ _ => simp [step, derLA]
-  | .middle _ _ _ => simp [step, derLA, unit]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [step, derLA, unit]
+  | .left _ _ _ => simp [shift, derLA]
+  | .middle _ _ _ => simp [shift, derLA]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [shift, derLA, unit]
 
-theorem derLA_top (a : α) : derLA a T ≐ ↑₃ T := by
+theorem derLA_top (a : α) : derLA a T ≐ ⇑ 0 1 T := by
   intro w
   match w with
-  | .left _ _ _ => simp [derLA, laStep]
-  | .middle _ _ _ => simp [derLA, laStep]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLA, laStep, top]
+  | .left _ _ _ => simp [derLA, shift]
+  | .middle _ _ _ => simp [derLA, shift]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLA, shift, top]
 
 theorem derLA_symb (a b : α) : derLA b (#a) ≐ ∅ := by
   intro w
@@ -134,19 +134,33 @@ theorem derLA_la (a : α) (l : Lang α) : derLA a (▷ l) ≐ ▷ (der a l)  := 
   | .middle _ _ _ => simp [derLA, lookahead]
   | .right mcount lacount la => cases mcount <;> cases lacount <;> cases la <;> simp [derLA, lookahead, der, toList]
 
-
-theorem derLA_matchStep (a : α) (l : Lang α) : derLA a (↑₂ l) ≐ ↑₂ (derLA a l) := by
+theorem derLA_step (a : α) (mc lac : Nat) (l : Lang α) : derLA a (↑ mc lac l) ≐ ⇑ 0 1 (↑ mc lac.succ (derLA a l)) := by
   intro w
   match w with
-  | .left _ _ _ => simp [derLA, matchStep]
-  | .middle mcount _ _ => cases mcount <;> simp [derLA, matchStep]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLA, matchStep]
+  | .left _ _ _ => simp [derLA, shift]
+  | .middle _ _ _ => simp [derLA, shift]
+  | .right mcount lacount _ =>
+    cases lacount with
+    | zero => simp [derLA, shift]
+    | succ k =>
+      by_cases h : k ≤ lac
+      · have e : ((lac + 1 - k : Nat) = (lac - k) + 1) := by omega
+        simp [derLA, shift, step, e, h]; omega
+      · have e : ((lac + 1 - k : Nat) = 0) := by omega
+        simp [derLA, shift, step, e, h]
 
-theorem derLA_laStep (a : α) (l : Lang α) : derLA a (↑₃ l) ≐ ↑₃ (derLA a l) := by
+theorem derLA_shift (a : α) (mc lac : Nat) (l : Lang α) : derLA a (⇑ mc lac l) ≐ ⇑ mc lac (derLA a l) := by
   intro w
   match w with
-  | .left _ _ _ => simp [derLA, laStep]
-  | .middle mcount _ _ => cases mcount <;> simp [derLA, laStep]
-  | .right mcount lacount _ => rcases lacount with _ | _ | _ <;> cases mcount <;> simp [derLA, laStep]
+  | .left _ _ _ => simp [derLA, shift]
+  | .middle _ _ _ => simp [derLA, shift]
+  | .right mcount lacount _ =>
+    cases lacount with
+    | zero => simp [derLA, shift]
+    | succ k =>
+      by_cases h : lac ≤ k
+      · simp [derLA, shift, h, Nat.succ_sub h]; omega
+      · have : ((k + 1 - lac : Nat) = 0) := by omega
+        simp [derLA, shift, this]; omega
 
 end derLALaws
