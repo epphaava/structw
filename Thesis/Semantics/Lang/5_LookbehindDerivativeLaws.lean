@@ -19,12 +19,12 @@ theorem derLB_empty (a : α) : derLB a ∅ ≐ ∅ := by
   | .middle mcount _ _ => cases mcount <;> simp [derLB, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, empty]
 
-theorem derLB_unit (a : α) : derLB a I ≐ (I - ↑₃ I) := by
+theorem derLB_unit (a : α) : derLB a I ≐ I₁ := by
   intro w
   match w with
-  | .left _ _ _ => simp [complement, derLB, laStep, unit]
-  | .middle mcount _ _ => cases mcount <;> simp [complement, derLB, laStep, unit, toList]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [complement, derLB, laStep, unit]
+  | .left _ _ _ => simp [derLB, unit, union, unit₂, unit₁]
+  | .middle mcount _ _ => cases mcount <;> simp [derLB, unit, union, unit₂, unit₁, toList]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, unit, union, unit₂, unit₁]
 
 theorem derLB_top (a : α) : derLB a T ≐ (T - (↑₂ T ∪ ↑₃ T )) := by
   intro w

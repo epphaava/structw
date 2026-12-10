@@ -29,12 +29,18 @@ def wc {α} (u v w : Word α) : Prop :=
 def empty {α} : Lang α := λ _ => False
 notation "∅" => empty
 
-def unit : Lang α := λ w =>
+def unit₁ : Lang α := λ w =>
   match w with
   | .left _ main _ => main = []
-  | .middle _ _ _ => False
-  | .right mcount _ _ =>  mcount = 0
-notation "I" => unit
+  | .right 0 0 _ =>  True
+  | _ => False
+notation "I₁" => unit₁
+
+def unit₂ : Lang α := λ w =>
+  match w with
+  | .right 0 (_ + 1) _ => True
+  | _ => False
+notation "I₂" => unit₂
 
 def top : Lang α := λ _ => True
 notation "T" => top
@@ -49,6 +55,9 @@ prefix:max "#" => symb
 def union (k l : Lang α) : Lang α := λ u =>
   k u ∨ l u
 infixr:55 " ∪ " => union
+
+def unit : Lang α := I₁ ∪ I₂
+notation "I" => unit
 
 def intersection (k l : Lang α) : Lang α := λ u =>
   k u ∧ l u
