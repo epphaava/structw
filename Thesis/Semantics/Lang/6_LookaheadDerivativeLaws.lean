@@ -24,14 +24,15 @@ theorem derLA_unit (a : α) : derLA a I ≐ ↑₃ I := by
   match w with
   | .left _ _ _ => simp [laStep, derLA]
   | .middle _ _ _ => simp [laStep, derLA]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [laStep, derLA, unit]
-
+  | .right mcount lacount _ => cases mcount <;> rcases lacount with _ | _ | _ <;> simp [laStep, derLA, unit, union, unit₁, unit₂]
+  
+/-
 theorem derLA_top (a : α) : derLA a T ≐ ↑₃ T := by
   intro w
   match w with
   | .left _ _ _ => simp [derLA, laStep]
   | .middle _ _ _ => simp [derLA, laStep]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLA, laStep, top]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLA, laStep, top] -/
 
 theorem derLA_symb (a b : α) : derLA b (#a) ≐ ∅ := by
   intro w

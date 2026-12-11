@@ -26,22 +26,22 @@ theorem derLB_unit (a : α) : derLB a I ≐ I₁ := by
   | .middle mcount _ _ => cases mcount <;> simp [derLB, unit, union, unit₂, unit₁, toList]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, unit, union, unit₂, unit₁]
 
-theorem derLB_top (a : α) : derLB a T ≐ (T - (↑₂ T ∪ ↑₃ T )) := by
+/- theorem derLB_top (a : α) : derLB a T ≐ T₁ := by
   intro w
   match w with
-  | .left _ _ _ => simp [union, complement, derLB, matchStep, laStep, top]
-  | .middle mcount _ _ => cases mcount <;> simp [union, complement, derLB, matchStep, laStep, top]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [union, complement, derLB, matchStep, laStep, top]
-
-theorem derLB_symb (a b : α) : derLB b (#a) ≐ (#a - (↑₂ #a ∪ ↑₃ #a)):= by
+  | .left _ _ _ => simp [derLB, top, top₁]
+  | .middle mcount _ _ => cases mcount <;> simp [derLB, top, top₁]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, top, top₁]
+ -/
+theorem derLB_symb (a b : α) : derLB b (#a) ≐ #a := by
   intro w
   match w with
-  | .left _ _ _ => simp [derLB, complement, union, matchStep, laStep, symb]
+  | .left _ _ _ => simp [derLB, symb]
   | .middle mcount (y, ys) _ =>
     cases mcount with
-    | zero => cases ys <;> simp [derLB, complement, union, matchStep, laStep, symb, toList, Eq.comm]
-    | succ n => simp [derLB, complement, union, matchStep, laStep, symb]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, complement, union, matchStep, laStep, symb]
+    | zero => cases ys <;> simp [derLB, symb, toList, Eq.comm]
+    | succ n => simp [derLB, symb]
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, symb]
 
 theorem derLB_union (a : α) (k l : Lang α) : derLB a (k ∪ l) ≐ derLB a k ∪ derLB a l := by
   intro w

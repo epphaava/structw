@@ -99,5 +99,4 @@ theorem algorithm_correctness' [DecidableEq α] (r : Expr α n) (w : List α) (s
   · intro h
     exact ⟨_, (key _).mpr rfl, h⟩
 
-
 end Algorithm

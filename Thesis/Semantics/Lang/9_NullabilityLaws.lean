@@ -51,9 +51,9 @@ theorem nullable_LAStep : nullable (↑₃l) mc (.succ lac) ↔ nullable l mc la
 
 theorem xnullable_empty : ¬ xnullable (∅ : Lang α) := by simp [xnullable, empty]
 
-theorem xnullable_unit : xnullable (I : Lang α) := ⟨0, 0, by simp [unit]⟩
+theorem xnullable_unit : xnullable (I : Lang α) := ⟨0, 0, by simp [unit, union, unit₁]⟩
 
-theorem xnullable_top : xnullable (T : Lang α) := ⟨0, 0, by simp [top]⟩
+/- theorem xnullable_top : xnullable (T : Lang α) := ⟨0, 0, by simp [top]⟩ -/
 
 theorem xnullable_symb (a : α) : ¬ xnullable (#a : Lang α) := by simp [xnullable, symb]
 

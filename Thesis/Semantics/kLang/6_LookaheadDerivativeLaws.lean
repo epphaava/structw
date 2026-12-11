@@ -25,14 +25,14 @@ theorem derLA_unit (a : α) : derLA a (I : kLang α n) ≐ ↑₃ (I : kLang α 
   match w with
   | .left _ _ _ => simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.unit, Operators.laStep, Operators.unit, Word.word_steps]
   | .middle mcount _ _ => cases mcount <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.unit, Operators.laStep, Operators.unit, Word.word_steps]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.unit, Operators.laStep, Operators.unit, Word.word_steps]
+  | .right mcount lacount _ => cases mcount <;> rcases lacount with _ | _ | _ <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.unit, Operators.laStep, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, Word.word_steps]
 
-theorem derLA_top (a : α) : derLA a (T : kLang α n) ≐ ↑₃ (T : kLang α n) := by
+/- theorem derLA_top (a : α) : derLA a (T : kLang α n) ≐ ↑₃ (T : kLang α n) := by
   intro w
   match w with
   | .left _ _ _ => simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.laStep, kOperators.top, Operators.laStep, Word.word_steps]
   | .middle mcount _ _ => cases mcount <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.laStep, kOperators.top, Operators.laStep, Word.word_steps]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.laStep, kOperators.top, Operators.laStep, Word.word_steps] <;> omega
+  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.laStep, kOperators.laStep, kOperators.top, Operators.laStep, Word.word_steps] <;> omega -/
 
 theorem derLA_symb (a b : α) : derLA b (#a : kLang α n) ≐ (∅ : kLang α (n.succ)) := by
   exact derLALaws.derLA_symb a b

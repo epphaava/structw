@@ -13,10 +13,10 @@ theorem nullable_empty : ¬ nullable (∅ : kLang α n) mc lac := by
   simp [nullable, empty, Operators.empty]
 
 theorem nullable_unit : nullable (I : kLang α n) mc lac ↔ mc = 0 ∧ lac ≤ n := by
-  simp [nullable, unit, Operators.unit, word_steps]; omega
+  cases mc <;> cases lac <;> simp [nullable, unit, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, word_steps] <;> omega
 
-theorem nullable_top : nullable (T : kLang α n) mc lac ↔ mc + lac ≤ n := by
-  simp [nullable, top, word_steps]
+/- theorem nullable_top : nullable (T : kLang α n) mc lac ↔ mc + lac ≤ n := by
+  simp [nullable, top, word_steps] -/
 
 theorem nullable_symb (a : α) : ¬ nullable (#a : kLang α n) mc lac := by
   simp [nullable, symb, Operators.symb]

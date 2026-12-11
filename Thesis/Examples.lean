@@ -27,19 +27,17 @@ import Thesis.AlgorithmHelpers
 import Thesis.Algorithm
 
 open Algorithm
-open SRegex
+open Expr
 open StructuredWords
 open kStructuredWords
 open kOperators
 open kDerivatives
-open NullabilityLaws
+open kNullabilityLaws
 open DerCorrectHelpers
-open SRegexDerivatives
-open SRegexDerivatives
+open ExprDerivatives
 open Nullability
 open NullabilityHelpers
 open DerCorrect
-open SRegexDerivatives
 open Steps
 
 variable {α : Type} [DecidableEq α]
@@ -68,86 +66,84 @@ example : derLB 'a' L_3_2_1 (.middle 0 ('b', []) ['c', 'd']) := by
 
 -- Example 4.1.1
 
-def r_4_1_1_exact : SRegex Char :=
-  regexToSRegex (#'a' • ▷#'b' : Regex Char)
+def r_4_1_1_exact : Expr Char 0 := #'a' • ▷#'b'
 
-def r_4_1_1_prefix : SRegex Char :=
-  regexToSRegex (#'a' • ▷(#'b' • T) : Regex Char)
+/- `T` is not an expression anymore.
+def r_4_1_1_prefix : Expr Char 0 := #'a' • ▷(#'b' • T) -/
 
-example : sem r_4_1_1_exact 0 (.middle 0 ('a', []) ['b']) := by
-  simp [r_4_1_1_exact, regexToSRegex, sem, sem.atom, sem.steps, Steps.zeroSteps, kOperators.concat, Operators.concat,
-    Operators.wc, kOperators.lookahead, Operators.lookahead, word_steps]
-  exact ⟨.middle 0 ('a', []) ['b'], by simp, .left ('a', []) [] ['b'], by simp, by simp⟩
+example : sem r_4_1_1_exact (.middle 0 ('a', []) ['b']) := by
+  refine ⟨.middle 0 ('a', []) ['b'], .left ('a', []) [] ['b'], ?_, ?_, ?_⟩
+  · simp [sem, kOperators.symb, Operators.symb]
+  · simp [sem, kOperators.lookahead, Operators.lookahead, kOperators.symb, Operators.symb]
+  · exact Or.inl ⟨[], [], by simp, rfl, rfl⟩
 
-example : sem r_4_1_1_prefix 0 (.middle 0 ('a', []) ['b', 'c']) := by
+/- example : sem r_4_1_1_prefix (.middle 0 ('a', []) ['b', 'c']) := by
   simp [r_4_1_1_prefix, regexToSRegex, sem, sem.atom, sem.steps, Steps.zeroSteps, kOperators.concat, Operators.concat,
     Operators.wc, kOperators.lookahead, Operators.lookahead, Operators.top, word_steps]
   refine ⟨.middle 0 ('a', []) ['b', 'c'], ?_, .left ('a', []) [] ['b', 'c'], ?_, ?_⟩
   · simp [Operators.symb]
   · exact ⟨.left ('a', []) ['b'] ['c'], by simp, .left ('a', ['b']) ['c'] [], by simp,
       ['b'], ['c'], by simp⟩
-  · simp
+  · simp -/
 
-example : ¬ sem r_4_1_1_exact 0 (.middle 0 ('a', []) ['b', 'c']) := by
-  simp [r_4_1_1_exact, regexToSRegex, sem, sem.atom, sem.steps, Steps.zeroSteps, kOperators.concat, Operators.concat,
-    Operators.wc, kOperators.lookahead, Operators.lookahead, word_steps]
-  intro x _ hx y hy
-  constructor <;> rintro rfl rfl <;> simp at hy
+example : ¬ sem r_4_1_1_exact (.middle 0 ('a', []) ['b', 'c']) := by
+  rintro ⟨x, y, hx, hy, hwc⟩
+  rcases hwc with ⟨pref, suff, hmain, rfl, rfl⟩ | ⟨mc₁, mc₂, _, rfl, rfl⟩
+  · cases pref <;> cases suff <;> simp at hmain <;>
+      simp [sem, kOperators.lookahead, Operators.lookahead, kOperators.symb, Operators.symb] at hy
+  · simp [sem, kOperators.symb, Operators.symb] at hx
 
 
 -- Example 4.2.1
 
-def r_4_2_1 : Regex Char := #'a' • ▷#'b'
+def r_4_2_1 : Expr Char 0 := #'a' • ▷#'b'
 
-theorem D_4_2_1 : D 'a' (regexToSRegex r_4_2_1) =
-    SRegex.plus
-      (SRegex.mult (I [⟨1, 0⟩]) (▷(#'b' [⟨0, 0⟩])))
-      (SRegex.mult ∅ ∅) := by
-  simp [r_4_2_1, regexToSRegex, D, DLB, DLA, mStep, mStepSingle, zeroSteps, lbStep]
+theorem D_4_2_1 : D 'a' r_4_2_1 = ((↑₂I₁ • ▷#'b') + (∅ • ∅) : Expr Char 1) := by
+  simp [r_4_2_1, D, DLB, DLA]
 
-example : DLA 'a' (regexToSRegex r_4_2_1) = ∅ • DLA 'a' (regexToSRegex ▷ #'b') := by
-  simp [r_4_2_1, regexToSRegex, DLA]
+example : DLA 'a' r_4_2_1 = ∅ • DLA 'a' (▷#'b' : Expr Char 0) := by
+  simp [r_4_2_1, DLA]
 
-example (n : Nat) : sem (DLA 'a' (regexToSRegex r_4_2_1)) n ≐ (∅ : kLang Char n) := by
+example : sem (DLA 'a' r_4_2_1) ≐ (∅ : kLang Char 1) := by
   intro w
-  simp [r_4_2_1, regexToSRegex, DLA, sem, kOperators.concat, Operators.concat, kOperators.empty, Operators.empty]
+  simp [r_4_2_1, DLA, sem, kOperators.concat, Operators.concat, kOperators.empty, Operators.empty]
 
 -- Example 5.3
-#eval findAllMatches (α := Char) ((Regex.star (#'a') I • ▷(Regex.star (#'a') I) : Regex Char)) ['a']
+#eval findAllMatches (α := Char) ((Expr.star (#'a') I • ▷(Expr.star (#'a') I) : Expr Char 0)) ['a']
 
 -- a* ▷a* kõik matchid m + la ≤ 3
-#eval findAllMatches (α := Char) ((Regex.star (#'a') I • ▷(Regex.star (#'a') I) : Regex Char)) ['a', 'a', 'a']
+#eval findAllMatches (α := Char) ((Expr.star (#'a') I • ▷(Expr.star (#'a') I) : Expr Char 0)) ['a', 'a', 'a']
 
 -- (a + b)* b ▷c : "b", "bb", "abb", followed by "c"
-#eval findAllMatches (α := Char) ((Regex.star (#'a' + #'b') I • #'b' • ▷#'c' : Regex Char)) ['a', 'b', 'b', 'c']
+#eval findAllMatches (α := Char) ((Expr.star (#'a' + #'b') I • #'b' • ▷#'c' : Expr Char 0)) ['a', 'b', 'b', 'c']
 
 -- a* ▷(b* c) : the lookahead is "c", "bc" or "bbc"
-#eval findAllMatches (α := Char) ((Regex.star (#'a') I • ▷(Regex.star (#'b') (#'c')) : Regex Char)) ['a', 'a', 'b', 'b', 'c']
+#eval findAllMatches (α := Char) ((Expr.star (#'a') I • ▷(Expr.star (#'b') (#'c')) : Expr Char 0)) ['a', 'a', 'b', 'b', 'c']
 
 -- ◁(a + b) c* ▷(a b)
-#eval findAllMatches (α := Char) ((◁(#'a' + #'b') • Regex.star (#'c') I • ▷(#'a' • #'b') : Regex Char)) ['b', 'c', 'c', 'a', 'b']
+#eval findAllMatches (α := Char) ((◁(#'a' + #'b') • Expr.star (#'c') I • ▷(#'a' • #'b') : Expr Char 0)) ['b', 'c', 'c', 'a', 'b']
 
 
 -- ◁a* a* ▷a*
-#eval findAllMatches (α := Char) ((◁(Regex.star (#'a') I) • Regex.star (#'a') I • ▷(Regex.star (#'a') I) : Regex Char)) ['a', 'a']
+#eval findAllMatches (α := Char) ((◁(Expr.star (#'a') I) • Expr.star (#'a') I • ▷(Expr.star (#'a') I) : Expr Char 0)) ['a', 'a']
 
 -- ◁a a ▷T
-#eval findAllMatches (α := Char) ((◁#'a' • #'a' • ▷T : Regex Char)) ['a', 'a', 'a']
+--#eval findAllMatches (α := Char) ((◁#'a' • #'a' • ▷T : Expr Char 0)) ['a', 'a', 'a']
 
 -- ◁b a* ▷c
-#eval findAllMatches (α := Char) ((◁#'b' • Regex.star (#'a') I • ▷#'c' : Regex Char)) ['a', 'b', 'a', 'a', 'c']
+#eval findAllMatches (α := Char) ((◁#'b' • Expr.star (#'a') I • ▷#'c' : Expr Char 0)) ['a', 'b', 'a', 'a', 'c']
 
 -- ◁(T b) a* ▷c
-#eval findAllMatches (α := Char) ((◁(T • #'b') • Regex.star (#'a') I • ▷#'c' : Regex Char)) ['a', 'b', 'a', 'a', 'c']
+--#eval findAllMatches (α := Char) ((◁(T • #'b') • Expr.star (#'a') I • ▷#'c' : Expr Char 0)) ['a', 'b', 'a', 'a', 'c']
 
 -- ◁(T b) a* ▷T
-#eval findAllMatches (α := Char) ((◁(T • #'b') • Regex.star (#'a') I • ▷T : Regex Char)) ['b', 'a', 'a']
+--#eval findAllMatches (α := Char) ((◁(T • #'b') • Expr.star (#'a') I • ▷T : Expr Char 0)) ['b', 'a', 'a']
 
 
-#eval findAllMatches (α := Char) ((◁(T - (T • #'a')) • #'a' • ▷T : Regex Char)) ['a', 'a', 'b', 'a']
+--#eval findAllMatches (α := Char) ((◁(T - (T • #'a')) • #'a' • ▷T : Expr Char 0)) ['a', 'a', 'b', 'a']
 
-#eval findAllMatches (α := Char) ((◁(Regex.star (#'a') I & (T • #'a')) • #'b' • ▷T : Regex Char)) ['a', 'a', 'b', 'b']
+--#eval findAllMatches (α := Char) ((◁(Expr.star (#'a') I & (T • #'a')) • #'b' • ▷T : Expr Char 0)) ['a', 'a', 'b', 'b']
 
-#eval findAllMatches (α := Char) (((Regex.star (#'a' + #'b') I & (T • #'b')) • ▷#'a' : Regex Char)) ['a', 'b', 'b', 'a']
+--#eval findAllMatches (α := Char) (((Expr.star (#'a' + #'b') I & (T • #'b')) • ▷#'a' : Expr Char 0)) ['a', 'b', 'b', 'a']
 
-#eval findAllMatches (α := Char) (((T - (T • #'b' • #'b' • T)) • ▷#'a' : Regex Char)) ['a', 'b', 'a', 'b', 'b', 'a']
+--#eval findAllMatches (α := Char) (((T - (T • #'b' • #'b' • T)) • ▷#'a' : Expr Char 0)) ['a', 'b', 'a', 'b', 'b', 'a']

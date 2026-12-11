@@ -115,8 +115,10 @@ def matchesOflaStep (m : MatchSet n) : MatchSet n.succ :=
 def N {α} (r : Expr α n) : List (Nat × Nat) :=
   match r with
   | .empty => []
+  | .unit₁ => [(0, 0)]
+  | .unit₂ => (List.range n).map λ lac => (0, lac + 1)
   | .unit => (List.range (n+1)).map λ lac => (0, lac)
-  | .top => (List.range (n+1)).flatMap λ mc => (List.range ((n - mc) + 1)).map λ lac => (mc, lac)
+  --| .top => (List.range (n+1)).flatMap λ mc => (List.range ((n - mc) + 1)).map λ lac => (mc, lac)
   | .symbol _ => []
   | .plus r₁ r₂ => (N r₁) ++ (N r₂)
   | .intersection r₁ r₂ => (N r₁).filter (λ p => p ∈ (N r₂))
@@ -125,7 +127,7 @@ def N {α} (r : Expr α n) : List (Nat × Nat) :=
   | .star r b => n.repeat (λ acc => (N b) ++ ((N r).flatMap λ (mc₁, lac₁) => (acc.filter λ (mc₂, lac₂) => lac₁ == mc₂ + lac₂).map λ (mc₂, lac₂) => (mc₁ + mc₂, lac₂))) (N b)
   | .lb r => ((N r).filter (λ p => Nat.add p.1 p.2 = n)).map (λ p => (0, p.2))
   | .la r => ((N r).filter (λ p => p.2 = 0)).map (λ p => (0, p.1))
-  | .lbStep r => N r
+  --| .lbStep r => N r
   | .mStep r => (N r).map (λ p => (p.1.succ, p.2))
   | .laStep r => (N r).map (λ p => (p.1, p.2.succ))
 
@@ -133,12 +135,21 @@ def N {α} (r : Expr α n) : List (Nat × Nat) :=
 theorem N_correct [DecidableEq α] (r : Expr α n) (s : Nat × Nat) : nullable (sem r) s.1 s.2 ↔ s ∈ N r := by
   induction r generalizing s with
   | empty => simp [nullable, sem, N, empty, Operators.empty]
+  | unit₁ =>
+    obtain ⟨mc, lac⟩ := s
+    cases mc <;> cases lac <;> simp [nullable, sem, N, unit₁, Operators.unit₁, word_steps]
+  | unit₂ =>
+    obtain ⟨mc, lac⟩ := s
+    cases mc <;> cases lac <;> simp [nullable, sem, N, unit₂, Operators.unit₂, word_steps] <;> omega
   | unit =>
-    simp [nullable, sem, N, unit, Operators.unit, word_steps];
-    exact ⟨λ ⟨h, s0⟩ => ⟨s.2, by simp [s0] at h; omega, Prod.ext s0.symm rfl⟩, λ ⟨s2, hs2, hs⟩ => by subst hs; exact ⟨by simp; omega, rfl⟩⟩
-  | top =>
+    obtain ⟨mc, lac⟩ := s
+    simp only [sem]
+    rw [nullable_unit]
+    simp [N]
+    omega
+  /- | top =>
     simp [nullable, sem, N, top, word_steps];
-    exact ⟨λ h => ⟨s.1, by omega, s.2, by omega, rfl⟩, λ ⟨mc, hmc, lac, hlac, hs⟩ => by subst hs; simp; omega⟩
+    exact ⟨λ h => ⟨s.1, by omega, s.2, by omega, rfl⟩, λ ⟨mc, hmc, lac, hlac, hs⟩ => by subst hs; simp; omega⟩ -/
   | symbol b => simp [nullable, sem, N, symb, Operators.symb]
   | plus r₁ r₂ ih₁ ih₂ => simp [sem, N]; exact (nullable_union _ _).trans (or_congr (ih₁ s) (ih₂ s))
   | intersection r₁ r₂ ih₁ ih₂ => simp [sem, N]; exact (nullable_intersection _ _).trans (and_congr (ih₁ s) (ih₂ s))
@@ -208,7 +219,7 @@ theorem N_correct [DecidableEq α] (r : Expr α n) (s : Nat × Nat) : nullable (
     obtain ⟨mc, lac⟩ := s
     cases mc <;> simp [nullable, sem, N, word_steps, lookahead, Operators.lookahead];
     exact ih (lac, 0)
-  | lbStep r ih => exact ih s
+  --| lbStep r ih => exact ih s
   | mStep r ih =>
     obtain ⟨mc, lac⟩ := s
     cases mc <;> simp [nullable, sem, N, matchStep, Operators.matchStep]
@@ -219,5 +230,73 @@ theorem N_correct [DecidableEq α] (r : Expr α n) (s : Nat × Nat) : nullable (
     cases lac <;> simp [nullable, sem, N, laStep, Operators.laStep]
     rename_i lac
     exact ih (mc, lac)
+
+
+theorem N'' [DecidableEq α] (r : Expr α n) (s : Nat × Nat) (h : s ∈ N r) : (s.1 + s.2 : Nat) ≤ n := by
+  have := (sem r).2 _ ((N_correct r s).mpr h)
+  simpa [word_steps] using this
+
+
+theorem N''' (r : Expr α n) : ∀ p ∈ N r, (p.1 + p.2 : Nat) ≤ n := by
+  induction r with
+  | empty => simp [N]
+  | unit₁ => simp [N]
+  | unit₂ => simp [N]; omega
+  | unit => simp [N]; omega
+  | symbol _ => simp [N]
+  | plus r₁ r₂ ih₁ ih₂ =>
+    intro p hp
+    rcases List.mem_append.mp hp with h | h
+    · exact ih₁ p h
+    · exact ih₂ p h
+  | intersection r₁ r₂ ih₁ _ => intro p hp; exact ih₁ p (List.mem_filter.mp hp).1
+  | complement r₁ r₂ ih₁ _ => intro p hp; exact ih₁ p (List.mem_filter.mp hp).1
+  | mult r₁ r₂ ih₁ _ =>
+    intro p hp
+    obtain ⟨⟨mc₁, lac₁⟩, h₁, hp⟩ := List.mem_flatMap.mp hp
+    obtain ⟨⟨mc₂, lac₂⟩, hf, rfl⟩ := List.mem_map.mp hp
+    have hl : lac₁ = mc₂ + lac₂ := by simpa using (List.mem_filter.mp hf).2
+    have := ih₁ _ h₁
+    simp at this ⊢; omega
+  | @star m r b ihr ihb =>
+    have key : ∀ k, ∀ p ∈ Nat.repeat (λ acc => (N b) ++ ((N r).flatMap λ (mc₁, lac₁) =>
+        (acc.filter λ (mc₂, lac₂) => lac₁ == mc₂ + lac₂).map λ (mc₂, lac₂) => (mc₁ + mc₂, lac₂))) k (N b),
+        (p.1 + p.2 : Nat) ≤ m := by
+      intro k
+      cases k with
+      | zero => exact ihb
+      | succ k =>
+        intro p hp
+        rcases List.mem_append.mp hp with h | h
+        · exact ihb p h
+        · obtain ⟨⟨mc₁, lac₁⟩, h₁, hp⟩ := List.mem_flatMap.mp h
+          obtain ⟨⟨mc₂, lac₂⟩, hf, rfl⟩ := List.mem_map.mp hp
+          have hl : lac₁ = mc₂ + lac₂ := by simpa using (List.mem_filter.mp hf).2
+          have := ihr _ h₁
+          simp at this ⊢; omega
+    exact key _
+  | lb r ih =>
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    have := ih q (List.mem_filter.mp hq).1
+    simp; omega
+  | la r ih =>
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    have := ih q (List.mem_filter.mp hq).1
+    have h0 : q.2 = 0 := by simpa using (List.mem_filter.mp hq).2
+    simp; omega
+  | mStep r ih =>
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    have := ih q hq
+    simp; omega
+  | laStep r ih =>
+    intro p hp
+    obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+    have := ih q hq
+    simp; omega
+
+
 
 end Nullability

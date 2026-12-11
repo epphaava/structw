@@ -28,7 +28,13 @@ theorem der_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : der a (sem 
   match r with
   | .empty => exact derLaws.der_empty a w
   | .unit => exact der_unit a w
-  | .top => exact der_top a w
+  | .unit₁ =>
+    simp only [D, Expr.sem]
+    rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.der, Derivatives.der, kOperators.unit₁, Operators.unit₁, kOperators.empty, Operators.empty, Word.word_steps, toList]
+  | .unit₂ =>
+    simp only [D, Expr.sem]
+    rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.der, Derivatives.der, kOperators.unit₂, Operators.unit₂, kOperators.empty, Operators.empty, Word.word_steps, toList]
+  --| .top => exact der_top a w
   | .symbol b =>
     by_cases h : a = b
     · simp only [D, if_pos h]
@@ -56,7 +62,7 @@ theorem der_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : der a (sem 
     exact concat_congr (star_congr (derLA_correct a r) (λ _ => Iff.rfl)) hb w
   | .lb r => exact der_lb a (sem r) w
   | .la r => exact der_la a (sem r) w
-  | .lbStep r => exact der_correct a r w
+  --| .lbStep r => exact der_correct a r w
   | .mStep r =>
     refine (der_matchStep a (sem r) w).trans ?_
     match w with
@@ -72,7 +78,13 @@ theorem derLB_correct {α} [DecidableEq α] (a : α) (r : Expr α n): derLB a (s
   match r with
   | .empty => exact derLB_empty a w
   | .unit => exact kderLBLaws.derLB_unit a w
-  | .top => exact kderLBLaws.derLB_top a w
+  | .unit₁ =>
+    simp only [DLB, Expr.sem]
+    rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.derLB, Derivatives.derLB, kOperators.unit₁, Operators.unit₁, Word.word_steps, toList]
+  | .unit₂ =>
+    simp only [DLB, Expr.sem]
+    rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.derLB, Derivatives.derLB, kOperators.unit₂, Operators.unit₂, kOperators.empty, Operators.empty, Word.word_steps, toList]
+  --| .top => exact kderLBLaws.derLB_top a w
   | .symbol b => exact kderLBLaws.derLB_symb b a w
   | .plus r₁ r₂ => exact (derLB_union a _ _ w).trans (or_congr (derLB_correct a r₁ w) (derLB_correct a r₂ w))
   | .intersection r₁ r₂ => exact (derLB_intersection a _ _ w).trans (and_congr (derLB_correct a r₁ w) (derLB_correct a r₂ w))
@@ -95,7 +107,7 @@ theorem derLB_correct {α} [DecidableEq α] (a : α) (r : Expr α n): derLB a (s
     | .right 0 lac [] => exact derLB_correct a r (.right lac 0 [])
     | .right 0 lac (z :: zs) => exact derLB_correct a r (.middle lac (z, zs) [])
     | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => simp [Expr.sem, DLB, lookahead, Operators.lookahead]
-  | .lbStep r => exact derLB_correct a r w
+  --| .lbStep r => exact derLB_correct a r w
   | .mStep r => exact kderLBLaws.derLB_matchStep a (sem r) w
   | .laStep r => exact kderLBLaws.derLB_laStep a (sem r) w
 
@@ -104,7 +116,13 @@ theorem derLA_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : derLA a (
   match r with
   | .empty => exact derLA_empty a w
   | .unit => exact kderLALaws.derLA_unit a w
-  | .top => exact kderLALaws.derLA_top a w
+  | .unit₁ =>
+    simp only [DLA, Expr.sem]
+    rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.unit₁, Operators.unit₁, kOperators.laStep, Operators.laStep, Word.word_steps]
+  | .unit₂ =>
+    simp only [DLA, Expr.sem]
+    rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.unit₂, Operators.unit₂, kOperators.laStep, Operators.laStep, Word.word_steps]
+  --| .top => exact kderLALaws.derLA_top a w
   | .symbol b => exact kderLALaws.derLA_symb b a w
   | .plus r₁ r₂ => exact (derLA_union a _ _ w).trans (or_congr (derLA_correct a r₁ w) (derLA_correct a r₂ w))
   | .intersection r₁ r₂ => exact (derLA_intersection a _ _ w).trans (and_congr (derLA_correct a r₁ w) (derLA_correct a r₂ w))
@@ -127,7 +145,7 @@ theorem derLA_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : derLA a (
     | .right 0 lac [] => exact der_correct a r (.right lac 0 [])
     | .right 0 lac (z :: zs) => exact der_correct a r (.middle lac (z, zs) [])
     | .left _ (_ :: _) _ | .middle _ _ _ | .right (_ + 1) _ _ => simp [DLA, sem,  lookahead, Operators.lookahead]
-  | .lbStep r => exact derLA_correct a r w
+  --| .lbStep r => exact derLA_correct a r w
   | .mStep r =>
     refine (kderLALaws.derLA_matchStep a (sem r) w).trans ?_
     match w with

@@ -32,8 +32,8 @@ theorem intersection_comm (k l : Lang α) : k ∩ l ≐ l ∩ k := by
 theorem intersection_idempotent (l : Lang α) : l ∩ l ≐ l := by intro w; simp [intersection]
 
 -- Equation (3.8)
-theorem intersection_top (l : Lang α) : T ∩ l ≐ l := by intro w; simp [top, intersection]
-
+/- theorem intersection_top (l : Lang α) : T ∩ l ≐ l := by intro w; simp [top, intersection]
+ -/
 -- Equation (3.9)
 theorem complement_empty (l : Lang α) : (l - ∅) ≐ l := by intro w; simp [empty, complement]
 
@@ -41,8 +41,8 @@ theorem complement_empty (l : Lang α) : (l - ∅) ≐ l := by intro w; simp [em
 theorem complement_self (l : Lang α) : (l - l) ≐ ∅ := by intro w; simp [complement, empty]
 
 -- Equation (3.11)
-theorem complement_top (l : Lang α) : (l - T) ≐ ∅ := by intro w; simp [top, complement, empty]
-
+/- theorem complement_top (l : Lang α) : (l - T) ≐ ∅ := by intro w; simp [top, complement, empty]
+ -/
 -- Equation (3.12)
 theorem concat_distrib_union_left (k l m : Lang α) : k • (l ∪ m) ≐ (k • l) ∪ (k • m) := by
   intro w
@@ -169,21 +169,25 @@ theorem concat_left_identity (l : Lang α) : I • l ≐ l  := by
   match w with
   | .left (x, xs) main la =>
     constructor
-    . rintro ⟨_, _, hunit, hl, pref, suff, hmain, rfl, rfl⟩; simp [unit] at hunit; subst pref main; simp at hl; exact hl
-    . intro h; exact ⟨.left (x, xs) [] (main ++ la), .left (x, xs) main la, by simp [unit], h, [], main, rfl, rfl, by simp⟩
+    . rintro ⟨_, _, hunit, hl, pref, suff, hmain, rfl, rfl⟩; simp [unit, union, unit₁, unit₂] at hunit; subst pref main; simp at hl; exact hl
+    . intro h; exact ⟨.left (x, xs) [] (main ++ la), .left (x, xs) main la, by simp [unit, union, unit₁, unit₂], h, [], main, rfl, rfl, by simp⟩
   | .middle mcount main la =>
     constructor
     . intro ⟨w₁, w₂, hunit, hl, h⟩; cases h with
-      | inl h => obtain ⟨_ ,_, _, rfl, _⟩ := h; simp [unit] at hunit
-      | inr h => obtain ⟨mc₁, mc₂, hmcount, rfl, rfl⟩ := h; simp [unit] at hunit; subst mc₁ mcount; simp at ⊢ hl; exact hl
-    . intro h; exact ⟨.right 0 mcount ((toList main) ++ la), .middle mcount main la, by simp [unit], h, Or.inr ⟨0, mcount, by simp, rfl, rfl⟩⟩
+      | inl h => obtain ⟨_ ,_, _, rfl, _⟩ := h; simp [unit, union, unit₁, unit₂] at hunit
+      | inr h =>
+        obtain ⟨mc₁, mc₂, hmcount, rfl, rfl⟩ := h
+        cases mc₁ with
+        | zero => simp at hmcount; subst hmcount; exact hl
+        | succ mc₁ => simp [unit, union, unit₁, unit₂] at hunit
+    . intro h; exact ⟨.right 0 mcount ((toList main) ++ la), .middle mcount main la, by cases mcount <;> simp [unit, union, unit₁, unit₂], h, Or.inr ⟨0, mcount, by simp, rfl, rfl⟩⟩
   | .right mcount lacount la =>
     constructor
     . intro ⟨w₁, w₂, hunit, hl, mc₁, mc₂, _, _, _⟩;
       cases mc₁ with
       | zero => subst w₂ mcount; simp at ⊢ hl; exact hl
-      | succ mc₁ => subst w₁; simp [unit] at hunit
-    . intro h; exact ⟨.right 0 (mcount + lacount) la, .right mcount lacount la, by simp [unit], h, 0, mcount, by simp, rfl, rfl⟩
+      | succ mc₁ => subst w₁; simp [unit, union, unit₁, unit₂] at hunit
+    . intro h; exact ⟨.right 0 (mcount + lacount) la, .right mcount lacount la, by generalize mcount + lacount = n; cases n <;> simp [unit, union, unit₁, unit₂], h, 0, mcount, by simp, rfl, rfl⟩
 
 -- Proposition 3.5.4 (Right identity).
 theorem concat_right_identity (l : Lang α) : l • I ≐ l := by
@@ -191,14 +195,14 @@ theorem concat_right_identity (l : Lang α) : l • I ≐ l := by
   match w with
   | .left (x, xs) main la =>
     constructor
-    . intro ⟨w₁, w₂, hl, hunit, pref, suff, hmain, _, _⟩; subst w₁ w₂; simp [unit] at hunit; subst suff main; simp at ⊢ hl; exact hl
-    . intro h; exact ⟨ .left (x, xs) main la, .left (x, xs ++ main) [] la, h, by simp [unit], main, [], by simp, rfl, rfl⟩
+    . intro ⟨w₁, w₂, hl, hunit, pref, suff, hmain, _, _⟩; subst w₁ w₂; simp [unit, union, unit₁, unit₂] at hunit; subst suff main; simp at ⊢ hl; exact hl
+    . intro h; exact ⟨ .left (x, xs) main la, .left (x, xs ++ main) [] la, h, by simp [unit, union, unit₁, unit₂], main, [], by simp, rfl, rfl⟩
   | .middle mcount main la =>
     constructor
     . intro ⟨w₁, w₂, hl, hunit, h⟩; cases h with
-      | inl h => obtain ⟨pref, suff, hmain, _, _⟩ := h; subst w₁ w₂; simp [unit] at hunit; subst suff; simp at hmain; subst pref; exact hl
-      | inr h => obtain ⟨mc₁, mc₂, hmcount, _, _⟩ := h; subst w₁ w₂; simp [unit] at hunit
-    . intro h; exact ⟨.middle mcount main la, .left (main.fst, main.snd) [] la, h, by simp [unit], Or.inl ⟨main.snd, [], by simp, rfl, rfl⟩⟩
+      | inl h => obtain ⟨pref, suff, hmain, _, _⟩ := h; subst w₁ w₂; simp [unit, union, unit₁, unit₂] at hunit; subst suff; simp at hmain; subst pref; exact hl
+      | inr h => obtain ⟨mc₁, mc₂, hmcount, _, _⟩ := h; subst w₁ w₂; simp [unit, union, unit₁, unit₂] at hunit
+    . intro h; exact ⟨.middle mcount main la, .left (main.fst, main.snd) [] la, h, by simp [unit, union, unit₁, unit₂], Or.inl ⟨main.snd, [], by simp, rfl, rfl⟩⟩
   | .right mcount lacount la =>
     constructor
     . intro ⟨w₁, w₂, hl, hunit, mc₁, mc₂, hmcount, _, _⟩;
@@ -206,9 +210,13 @@ theorem concat_right_identity (l : Lang α) : l • I ≐ l := by
       | zero =>
         cases mc₂ with
         | zero => subst w₁ mcount; simp at hl; exact hl
-        | succ mc₂ => subst w₂; simp [unit] at hunit
-      | succ mc₁ => subst w₁ w₂ ; simp [unit] at hunit; subst mc₂ mcount; simp at hl; exact hl
-    . intro h; exact ⟨.right mcount lacount la, .right 0 lacount la, h, by simp [unit], mcount, 0, rfl, by simp, rfl⟩
+        | succ mc₂ => subst w₂; simp [unit, union, unit₁, unit₂] at hunit
+      | succ mc₁ =>
+        subst w₁ w₂
+        cases mc₂ with
+        | zero => simp at hmcount hl; subst hmcount; exact hl
+        | succ mc₂ => simp [unit, union, unit₁, unit₂] at hunit
+    . intro h; exact ⟨.right mcount lacount la, .right 0 lacount la, h, by cases lacount <;> simp [unit, union, unit₁, unit₂], mcount, 0, rfl, by simp, rfl⟩
 
 -- Proposition 3.5.6 (Associativity).
 theorem concat_assoc (k l m : Lang α) : k • (l • m) ≐ (k • l) • m := by

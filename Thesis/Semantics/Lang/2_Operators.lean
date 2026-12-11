@@ -42,8 +42,29 @@ def unit₂ : Lang α := λ w =>
   | _ => False
 notation "I₂" => unit₂
 
+/- def top₁ : Lang α := λ w =>
+  match w with
+  | .left .. => True
+  | .middle 0 .. => True
+  | .right 0 0 _ =>  True
+  | _ => False
+notation "T₁" => top₁
+
+def top₂ : Lang α := λ w =>
+  match w with
+  | .middle (_ + 1) .. => True
+  | .right (_ + 1) 0 _ => True
+  | _ => False
+notation "T₂" => top₂
+
+def top₃ : Lang α := λ w =>
+  match w with
+  | .right _ (_ + 1) _ => True
+  | _ => False
+notation "T₃" => top₃
+
 def top : Lang α := λ _ => True
-notation "T" => top
+notation "T" => top -/
 
 def symb {α} (a : α) : Lang α := λ w =>
   match w with

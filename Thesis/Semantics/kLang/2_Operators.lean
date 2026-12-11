@@ -23,8 +23,14 @@ notation "∅" => empty
 def unit : kLang α n := ⟨λ w => w.word_steps ≤ n ∧ I w, λ _ h => h.1⟩
 notation "I" => unit
 
-def top : kLang α n := ⟨λ w => w.word_steps ≤ n, λ _ h => h⟩
-notation "T" => top
+def unit₁ : kLang α n := ⟨λ w => w.word_steps ≤ n ∧ Operators.unit₁ w, λ _ h => h.1⟩
+notation "I₁" => unit₁
+
+def unit₂ : kLang α n := ⟨λ w => w.word_steps ≤ n ∧ Operators.unit₂ w, λ _ h => h.1⟩
+notation "I₂" => unit₂
+
+/- def top : kLang α n := ⟨λ w => w.word_steps ≤ n, λ _ h => h⟩
+notation "T" => top -/
 
 def symb {α} (a : α) : kLang α n := ⟨#a, λ w h => by
   match w with

@@ -39,8 +39,8 @@ theorem intersection_comm (k l : kLang α n) : k ∩ l ≐ l ∩ k := by
 theorem intersection_idempotent (l : kLang α n) : l ∩ l ≐ l := by intro w; simp [kOperators.intersection, Operators.intersection]
 
 -- Equation (3.8)
-theorem intersection_top (l : kLang α n) : T ∩ l ≐ l := by intro w; simp [kOperators.top, kOperators.intersection, Operators.intersection]; exact l.2 w
-
+/- theorem intersection_top (l : kLang α n) : T ∩ l ≐ l := by intro w; simp [kOperators.top, kOperators.intersection, Operators.intersection]; exact l.2 w
+ -/
 -- Equation (3.9)
 theorem complement_empty (l : kLang α n) : (l - ∅) ≐ l := by intro w; simp [kOperators.empty, kOperators.complement, Operators.empty, Operators.complement]
 
@@ -48,8 +48,8 @@ theorem complement_empty (l : kLang α n) : (l - ∅) ≐ l := by intro w; simp 
 theorem complement_self (l : kLang α n) : (l - l) ≐ (∅ : kLang α n) := by intro w; simp [kOperators.complement, kOperators.empty, Operators.complement, Operators.empty]
 
 -- Equation (3.11)
-theorem complement_top (l : kLang α n) : (l - T) ≐ (∅ : kLang α n) := by intro w; simp [kOperators.top, kOperators.complement, kOperators.empty, Operators.complement, Operators.empty]; exact l.2 w
-
+/- theorem complement_top (l : kLang α n) : (l - T) ≐ (∅ : kLang α n) := by intro w; simp [kOperators.top, kOperators.complement, kOperators.empty, Operators.complement, Operators.empty]; exact l.2 w
+ -/
 -- Equation (3.12)
 theorem concat_distrib_union_left (k l m : kLang α n) : k • (l ∪ m) ≐ (k • l) ∪ (k • m) := by
   exact AlgebraicLaws.concat_distrib_union_left k.val l.val m.val
