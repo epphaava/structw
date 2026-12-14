@@ -138,4 +138,84 @@ def laStep (l : Lang α) : Lang α := λ w =>
   | _ => False
 prefix:max "↑₃" => laStep
 
+def top : Lang α := λ _ => True
+notation "T" => top
+
+theorem foldr_symb {alph : List α} {B : Lang α} {a : α} {w : Word α}
+    (ha : a ∈ alph) (h : (#a) w) : (alph.foldr (λ a acc => (#a) ∪ acc) B) w := by
+  induction alph with
+  | nil => cases ha
+  | cons x xs ih =>
+    rcases List.mem_cons.mp ha with rfl | h'
+    · exact Or.inl h
+    · exact Or.inr (ih h')
+
+theorem foldr_base {alph : List α} {B : Lang α} {w : Word α}
+    (h : B w) : (alph.foldr (λ a acc => (#a) ∪ acc) B) w := by
+  induction alph with
+  | nil => exact h
+  | cons _ _ ih => exact Or.inr ih
+
+theorem unit_right0 (n : Nat) (la : List α) : I (Word.right 0 n la) := by
+  cases n with
+  | zero => exact Or.inl trivial
+  | succ => exact Or.inr trivial
+
+-- The star lemmas below work under a step bound `n`, so that kLang can reuse them.
+
+theorem star_left (n : Nat) (L B : Lang α) (hs : ∀ a w, (#a) w → L w)
+    (hb : ∀ w, word_steps w ≤ n → I w → B w) :
+    ∀ main (lb : NEList α) la, star L B (.left lb main la) := by
+  intro main
+  induction main with
+  | nil => intro lb la; exact star_help.inUnit _ (hb _ (Nat.zero_le n) (Or.inl rfl))
+  | cons x xs ih =>
+    intro lb la
+    exact star_help.inConcat (.left lb [x] (xs ++ la)) (.left (lb.1, lb.2 ++ [x]) xs la) _
+      (hs x _ rfl) (ih _ _) ⟨[x], xs, rfl, rfl, rfl⟩
+
+theorem star_right (n : Nat) (L B : Lang α) (hm : ∀ w, word_steps w ≤ n → (↑₂ I) w → L w)
+    (hb : ∀ w, word_steps w ≤ n → I w → B w) :
+    ∀ mc lac (la : List α), mc + lac ≤ n → star L B (.right mc lac la) := by
+  intro mc
+  induction mc with
+  | zero => intro lac la h; exact star_help.inUnit _ (hb _ h (unit_right0 lac la))
+  | succ k ih =>
+    intro lac la h
+    exact star_help.inConcat (.right 1 (k + lac) la) (.right k lac la) _
+      (hm _ (show 1 + (k + lac) ≤ n by omega) (unit_right0 _ _)) (ih _ _ (by omega))
+      ⟨1, k, by omega, rfl, rfl⟩
+
+theorem star_middle (n : Nat) (L B : Lang α) (hs : ∀ a w, (#a) w → L w)
+    (hm : ∀ w, word_steps w ≤ n → (↑₂ I) w → L w) (hb : ∀ w, word_steps w ≤ n → I w → B w) :
+    ∀ mc (main : NEList α) la, mc ≤ n → star L B (.middle mc main la) := by
+  intro mc
+  induction mc with
+  | zero =>
+    intro ⟨y, ys⟩ la _
+    exact star_help.inConcat (.middle 0 (y, []) (ys ++ la)) (.left (y, []) ys la) _
+      (hs y _ rfl) (star_left n L B hs hb _ _ _) (Or.inl ⟨[], ys, rfl, rfl, rfl⟩)
+  | succ k ih =>
+    intro main la h
+    exact star_help.inConcat (.right 1 k (toList main ++ la)) (.middle k main la) _
+      (hm _ (show 1 + k ≤ n by omega) (unit_right0 _ _)) (ih _ _ (by omega))
+      (Or.inr ⟨1, k, by omega, rfl, rfl⟩)
+
+theorem top_star (alph : List α) (halph : ∀ a, a ∈ alph) :
+    star (alph.foldr (λ a acc => (#a) ∪ acc) (↑₂ I)) I ≐ T := by
+  intro w
+  refine ⟨λ _ => trivial, λ _ => ?_⟩
+  -- no bound in Lang: use the word's own step count
+  have hs : ∀ a v, (#a) v → (alph.foldr (λ a acc => (#a) ∪ acc) (↑₂ I)) v :=
+    λ a _ h => foldr_symb (halph a) h
+  have hm : ∀ v, word_steps v ≤ w.word_steps → (↑₂ I) v →
+      (alph.foldr (λ a acc => (#a) ∪ acc) (↑₂ I)) v :=
+    λ _ _ h => foldr_base h
+  have hb : ∀ v : Word α, word_steps v ≤ w.word_steps → (I : Lang α) v → (I : Lang α) v :=
+    λ _ _ h => h
+  cases w with
+  | left lb main la => exact star_left _ _ _ hs hb main lb la
+  | middle mc main la => exact star_middle _ _ _ hs hm hb mc main la (Nat.le_refl _)
+  | right mc lac la => exact star_right _ _ _ hm hb mc lac la (Nat.le_refl _)
+
 end Operators
