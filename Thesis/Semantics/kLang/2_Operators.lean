@@ -29,6 +29,9 @@ notation "I₁" => unit₁
 def unit₂ : kLang α n := ⟨λ w => w.word_steps ≤ n ∧ Operators.unit₂ w, λ _ h => h.1⟩
 notation "I₂" => unit₂
 
+def top : kLang α n := ⟨λ w => w.word_steps ≤ n, λ _ h => h⟩
+notation "T" => top
+
 def symb {α} (a : α) : kLang α n := ⟨#a, λ w h => by
   match w with
   | .left .. => simp [word_steps]
@@ -91,42 +94,5 @@ def laStep (l : kLang α n) : kLang α (n.succ) := ⟨↑₃ l.1, λ w h => by
   | .right _ (_ + 1) _ => have hb := l.2 _ h; simp [word_steps] at hb ⊢; omega⟩
 prefix:max "↑₃" => laStep
 
-
-def top : kLang α n := ⟨λ w => w.word_steps ≤ n, λ _ h => h⟩
-notation "T" => top
-
-def unit₃ : (n : Nat) → kLang α n
-  | 0 => ∅
-  | m + 1 => ↑₂ (I : kLang α m)
-notation "I₃" => unit₃
-
-
-theorem kfoldr_symb {alph : List α} {B : kLang α n} {a : α} {w : Word α}
-    (ha : a ∈ alph) (h : Operators.symb a w) : (alph.foldr (λ a (acc : kLang α n) => #a ∪ acc) B).1 w := by
-  induction alph with
-  | nil => cases ha
-  | cons x xs ih =>
-    rcases List.mem_cons.mp ha with rfl | h'
-    · exact Or.inl h
-    · exact Or.inr (ih h')
-
-theorem kfoldr_base {alph : List α} {B : kLang α n} {w : Word α}
-    (h : B.1 w) : (alph.foldr (λ a (acc : kLang α n) => #a ∪ acc) B).1 w := by
-  induction alph with
-  | nil => exact h
-  | cons _ _ ih => exact Or.inr ih
-
-theorem top_star (n : Nat) (alph : List α) (halph : ∀ a, a ∈ alph) :
-    (star (alph.foldr (λ a acc => #a ∪ acc) ⟨λ w => w.word_steps ≤ n ∧ ↑₂ (I : Lang α) w, λ _ h => h.1⟩) I : kLang α n) ≐ (T : kLang α n) := by
-  intro w
-  refine ⟨λ h => Subtype.property (star _ _ : kLang α n) w h, λ hn => ?_⟩
-  have hs : ∀ a v, Operators.symb a v → _ := λ a _ h => kfoldr_symb (B := ⟨λ w => w.word_steps ≤ n ∧ ↑₂ (I : Lang α) w, λ _ h => h.1⟩) (halph a) h
-  have hm : ∀ v, word_steps v ≤ n → Operators.matchStep Operators.unit v → _ :=
-    λ _ hv h => kfoldr_base (alph := alph) (B := ⟨λ w => w.word_steps ≤ n ∧ ↑₂ (I : Lang α) w, λ _ h => h.1⟩) ⟨hv, h⟩
-  have hb : ∀ v, word_steps v ≤ n → Operators.unit v → (I : kLang α n).1 v := λ _ hv h => ⟨hv, h⟩
-  cases w with
-  | left lb main la => exact Operators.star_left n _ _ hs hb main lb la
-  | middle mc main la => exact Operators.star_middle n _ _ hs hm hb mc main la hn
-  | right mc lac la => exact Operators.star_right n _ _ hm hb mc lac la hn
 
 end kOperators

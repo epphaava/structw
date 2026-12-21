@@ -20,7 +20,7 @@ inductive Expr (α : Type) : Nat →  Type
 | unit₁ {n} : Expr α n
 | unit₂ {n} : Expr α n
 | unit {n} : Expr α n
---| top {n} : Expr α n
+| top {n} : Expr α n
 | symbol {n} : α → Expr α n
 | plus : Expr α n → Expr α n → Expr α n
 | intersection : Expr α n → Expr α n → Expr α n
@@ -37,7 +37,7 @@ notation "∅" => Expr.empty
 notation "I₁" => Expr.unit₁
 notation "I₂" => Expr.unit₂
 notation "I" => Expr.unit
---notation "T" => Expr.top
+notation "T" => Expr.top
 prefix:max "#" => Expr.symbol
 infixr:30 " + " => Expr.plus
 infixl:55 " & " => Expr.intersection
@@ -57,7 +57,7 @@ def sem [DecidableEq α] (r : Expr α n): kLang α n :=
   | .unit₁ => I₁
   | .unit₂ => I₂
   | .unit => I
-  --| .top => T
+  | .top => T
   | .symbol a => #a
   | .plus r₁ r₂ => sem r₁ ∪ sem r₂
   | .intersection r₁ r₂ => sem r₁ ∩ sem r₂

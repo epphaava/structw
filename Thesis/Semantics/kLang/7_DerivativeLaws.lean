@@ -27,12 +27,39 @@ theorem der_unit (a : α) : der a (I : kLang α n) ≐ (∅ : kLang α (n.succ))
   | .middle mcount _ _ => cases mcount <;> simp [kDerivatives.der, Derivatives.der, kOperators.unit, Operators.empty, kOperators.empty, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kDerivatives.der, Derivatives.der, kOperators.unit, Operators.empty, kOperators.empty, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂]
 
-/- theorem der_top (a : α): der a (T : kLang α n) ≐ (↑₂ (T : kLang α n) - ↑₃ (T : kLang α n)) := by
+theorem der_top (a : α) : der a (T : kLang α n) ≐ (↑₂ (T • I₁ : kLang α n) : kLang α n.succ) := by
   intro w
+  show Derivatives.der a (fun w => w.word_steps ≤ n) w ↔
+    Operators.matchStep (Operators.concat (fun w => w.word_steps ≤ n) (fun w => w.word_steps ≤ n ∧ Operators.unit₁ w)) w
   match w with
-  | .left _ _ _ => simp [kDerivatives.der, Derivatives.der, kOperators.complement, Operators.complement, kOperators.matchStep, Operators.matchStep, kOperators.laStep, Operators.laStep]
-  | .middle mcount _ _ => cases mcount <;> simp [kDerivatives.der, Derivatives.der, kOperators.complement, Operators.complement, kOperators.matchStep, Operators.matchStep, kOperators.laStep, Operators.laStep, kOperators.top, Word.word_steps, toList]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kDerivatives.der, Derivatives.der, kOperators.complement, Operators.complement, kOperators.matchStep, Operators.matchStep, kOperators.laStep, Operators.laStep, kOperators.top, Word.word_steps] <;> omega -/
+  | .left _ _ _ => simp [Derivatives.der, Operators.matchStep]
+  | .middle mc (y, ys) la =>
+    cases mc with
+    | zero => simp [Derivatives.der, Operators.matchStep]
+    | succ mc =>
+      simp [Derivatives.der, Operators.matchStep, Operators.concat, Word.word_steps]
+      constructor
+      · intro hm
+        exact ⟨.middle mc (y, ys) la, hm, .left (y, ys) [] la, by simp [Operators.unit₁], Or.inl ⟨ys, [], by simp, by simp, rfl⟩⟩
+      · rintro ⟨x, _, z, ⟨_, hz⟩, ⟨_, _, _, rfl, rfl⟩ | ⟨_, _, _, rfl, rfl⟩⟩
+        · assumption
+        · simp [Operators.unit₁] at hz
+  | .right mc lac la =>
+    cases mc with
+    | zero => simp [Derivatives.der, Operators.matchStep]
+    | succ mc =>
+      cases lac with
+      | zero =>
+        simp [Derivatives.der, Operators.matchStep, Operators.concat, Word.word_steps]
+        constructor
+        · intro hm
+          exact ⟨.right mc 0 la, by simpa using hm, .right 0 0 la, by simp [Operators.unit₁], mc, 0, rfl, rfl, rfl⟩
+        · rintro ⟨x, hx, z, ⟨_, hz⟩, m₁, m₂, h, rfl, rfl⟩
+          cases m₂ <;> simp_all [Operators.unit₁]
+      | succ lac =>
+        simp [Derivatives.der, Operators.matchStep, Operators.concat]
+        rintro x _ z _ hz ⟨m₁, m₂, _, rfl, rfl⟩
+        cases m₂ <;> simp [Operators.unit₁] at hz
 
 theorem der_symb_match (a b : α) (h : a = b) : der b (#a : kLang α n) ≐ (↑₂ (I₁ : kLang α n) : kLang α (n.succ)) := by
   intro w

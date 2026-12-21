@@ -9,7 +9,7 @@ mutual
 
 def D [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .empty | .unit₁ | .unit₂ | .unit | .lb _ | .la _ | .laStep _ => ∅
-  --| .top => ↑₂T - ↑₃T
+  | .top => ↑₂ (T • I₁)
   | .symbol b => if a = b then ↑₂I₁ else ∅
   | .plus r₁ r₂ => (D a r₁) + (D a r₂)
   | .intersection r₁ r₂ => (D a r₁) & (D a r₂)
@@ -22,7 +22,7 @@ def D [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
 def DLB [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .empty | .unit₂ | .mStep _ | .laStep _ => ∅
   | .unit₁ | .unit => I₁
-  --| .top => T - (↑₂T + ↑₃T)
+  | .top => I₁ • T
   | .symbol b => #b
   | .plus r₁ r₂ => (DLB a r₁) + (DLB a r₂)
   | .intersection r₁ r₂ => (DLB a r₁) & (DLB a r₂)
@@ -38,7 +38,7 @@ def DLA [DecidableEq α] (a : α) : Expr α n → Expr α (n.succ)
   | .unit₁ => ↑₃I₁
   | .unit₂ => ↑₃I₂
   | .unit => ↑₃I
-  --| .top => ↑₃T
+  | .top => ↑₃T
   | .plus r₁ r₂ => (DLA a r₁) + (DLA a r₂)
   | .intersection r₁ r₂ => (DLA a r₁) & (DLA a r₂)
   | .complement r₁ r₂ => (DLA a r₁) - (DLA a r₂)

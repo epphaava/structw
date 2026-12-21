@@ -32,12 +32,24 @@ theorem der_unit (a : α) : der a I ≐ ∅ := by
   | .middle mcount _ _ => cases mcount <;> simp [der, unit, union, unit₁, unit₂, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [der, unit, union, unit₁, unit₂, empty]
 
-/- theorem der_top (a : α): (der a T) ≐ ↑₂ (T₁ ∪ T₂) := by
+theorem der_top (a : α): (der a T) ≐ ↑₂ (T • I₁) := by
   intro w
   match w with
   | .left _ _ _ => simp [der, matchStep]
-  | .middle mcount _ _ => rcases mcount with _ | _ | _ <;> simp [der, matchStep, union, top, top₁, top₂]
-  | .right mcount lacount _ => rcases mcount with _ | _ | _ <;> cases lacount <;> simp [der, matchStep, union, top, top₁, top₂] -/
+  | .middle mc (y, ys) la =>
+    cases mc with
+    | zero => simp [der, matchStep]
+    | succ mc => simp [der, matchStep, top, concat]; exact ⟨.middle mc (y, ys) la, .left (y, ys) [] la, by simp [unit₁], Or.inl ⟨ys, [], by simp, by simp, rfl⟩⟩
+  | .right mc lac la =>
+    cases mc with
+    | zero => simp [der, matchStep]
+    | succ mc =>
+      cases lac with
+      | zero => simp [der, matchStep, top, concat]; exact ⟨.right mc 0 la, .right 0 0 la, by simp [unit₁], mc, 0, rfl, rfl, rfl⟩
+      | succ lac =>
+        simp [der, matchStep, concat]
+        rintro x _ y hy ⟨m₁, m₂, _, rfl, rfl⟩
+        cases m₂ <;> simp [unit₁] at hy
 
 
 theorem der_symb_match (a b: α) (h : a = b) : der b (#a) ≐ ↑₂ I₁ := by

@@ -19,20 +19,39 @@ theorem derLB_empty (a : α) : derLB a ∅ ≐ ∅ := by
   | .middle mcount _ _ => cases mcount <;> simp [derLB, empty]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, empty]
 
-theorem derLB_unit (a : α) : derLB a I ≐ I₁ := by
+theorem derLB_unit (a : α) : derLB a I ≐ I₁:= by
   intro w
   match w with
   | .left _ _ _ => simp [derLB, unit, union, unit₂, unit₁]
   | .middle mcount _ _ => cases mcount <;> simp [derLB, unit, union, unit₂, unit₁, toList]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, unit, union, unit₂, unit₁]
 
-/- theorem derLB_top (a : α) : derLB a T ≐ T₁ := by
+theorem derLB_top (a : α) : derLB a T ≐ I₁ • T := by
   intro w
   match w with
-  | .left _ _ _ => simp [derLB, top, top₁]
-  | .middle mcount _ _ => cases mcount <;> simp [derLB, top, top₁]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [derLB, top, top₁]
- -/
+  | .left lb main la => simp [derLB, top, concat]; exact ⟨.left lb [] (main ++ la), by simp [unit₁], .left (lb.1, lb.2 ++ []) main la, [], main, by simp⟩
+  | .middle mc main la =>
+    cases mc with
+    | zero => simp [derLB, top, concat]; exact ⟨.right 0 0 _, by simp [unit₁], .middle 0 main la, Or.inr ⟨0, 0, rfl, rfl, rfl⟩⟩
+    | succ mc =>
+      simp [derLB, concat]
+      rintro x hx y _ (⟨_, _, _, rfl, _⟩ | ⟨m₁, m₂, h, rfl, rfl⟩)
+      · simp [unit₁] at hx
+      · cases m₁ <;> cases m₂ <;> simp [unit₁] at *
+  | .right mc lac la =>
+    cases mc with
+    | zero =>
+      cases lac with
+      | zero => simp [derLB, top, concat]; exact ⟨.right 0 0 la, by simp [unit₁], .right 0 0 la, 0, 0, rfl, rfl, rfl⟩
+      | succ lac =>
+        simp [derLB, concat]
+        rintro x hx y - ⟨m₁, m₂, -, rfl, rfl⟩
+        rcases m₁ with _ | _ <;> simp [unit₁, ← Nat.add_assoc] at hx
+    | succ mc =>
+      simp [derLB, concat]
+      rintro x hx y - ⟨m₁, m₂, h, rfl, rfl⟩
+      rcases m₁ with _ | _ <;> rcases m₂ with _ | _ <;> simp_all [unit₁]
+
 theorem derLB_symb (a b : α) : derLB b (#a) ≐ #a := by
   intro w
   match w with

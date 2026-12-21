@@ -34,7 +34,7 @@ theorem der_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : der a (sem 
   | .unit₂ =>
     simp only [D, Expr.sem]
     rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.der, Derivatives.der, kOperators.unit₂, Operators.unit₂, kOperators.empty, Operators.empty, Word.word_steps, toList]
-  --| .top => exact der_top a w
+  | .top => exact der_top a w
   | .symbol b =>
     by_cases h : a = b
     · simp only [D, if_pos h]
@@ -84,7 +84,7 @@ theorem derLB_correct {α} [DecidableEq α] (a : α) (r : Expr α n): derLB a (s
   | .unit₂ =>
     simp only [DLB, Expr.sem]
     rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.derLB, Derivatives.derLB, kOperators.unit₂, Operators.unit₂, kOperators.empty, Operators.empty, Word.word_steps, toList]
-  --| .top => exact kderLBLaws.derLB_top a w
+  | .top => exact kderLBLaws.derLB_top a w
   | .symbol b => exact kderLBLaws.derLB_symb b a w
   | .plus r₁ r₂ => exact (derLB_union a _ _ w).trans (or_congr (derLB_correct a r₁ w) (derLB_correct a r₂ w))
   | .intersection r₁ r₂ => exact (derLB_intersection a _ _ w).trans (and_congr (derLB_correct a r₁ w) (derLB_correct a r₂ w))
@@ -122,7 +122,7 @@ theorem derLA_correct {α} [DecidableEq α] (a : α) (r : Expr α n) : derLA a (
   | .unit₂ =>
     simp only [DLA, Expr.sem]
     rcases w with ⟨_, _, _⟩ | ⟨_ | _, _, _⟩ | ⟨_ | _, _ | _ | _, _⟩ <;> simp [kDerivatives.derLA, Derivatives.derLA, kOperators.unit₂, Operators.unit₂, kOperators.laStep, Operators.laStep, Word.word_steps]
-  --| .top => exact kderLALaws.derLA_top a w
+  | .top => exact kderLALaws.derLA_top a w
   | .symbol b => exact kderLALaws.derLA_symb b a w
   | .plus r₁ r₂ => exact (derLA_union a _ _ w).trans (or_congr (derLA_correct a r₁ w) (derLA_correct a r₂ w))
   | .intersection r₁ r₂ => exact (derLA_intersection a _ _ w).trans (and_congr (derLA_correct a r₁ w) (derLA_correct a r₂ w))

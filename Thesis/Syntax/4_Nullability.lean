@@ -118,7 +118,7 @@ def N {α} (r : Expr α n) : List (Nat × Nat) :=
   | .unit₁ => [(0, 0)]
   | .unit₂ => (List.range n).map λ lac => (0, lac + 1)
   | .unit => (List.range (n+1)).map λ lac => (0, lac)
-  --| .top => (List.range (n+1)).flatMap λ mc => (List.range ((n - mc) + 1)).map λ lac => (mc, lac)
+  | .top => (List.range (n+1)).flatMap λ mc => (List.range ((n - mc) + 1)).map λ lac => (mc, lac)
   | .symbol _ => []
   | .plus r₁ r₂ => (N r₁) ++ (N r₂)
   | .intersection r₁ r₂ => (N r₁).filter (λ p => p ∈ (N r₂))
@@ -147,9 +147,9 @@ theorem N_correct [DecidableEq α] (r : Expr α n) (s : Nat × Nat) : nullable (
     rw [nullable_unit]
     simp [N]
     omega
-  /- | top =>
+  | top =>
     simp [nullable, sem, N, top, word_steps];
-    exact ⟨λ h => ⟨s.1, by omega, s.2, by omega, rfl⟩, λ ⟨mc, hmc, lac, hlac, hs⟩ => by subst hs; simp; omega⟩ -/
+    exact ⟨λ h => ⟨s.1, by omega, s.2, by omega, rfl⟩, λ ⟨mc, hmc, lac, hlac, hs⟩ => by subst hs; simp; omega⟩
   | symbol b => simp [nullable, sem, N, symb, Operators.symb]
   | plus r₁ r₂ ih₁ ih₂ => simp [sem, N]; exact (nullable_union _ _).trans (or_congr (ih₁ s) (ih₂ s))
   | intersection r₁ r₂ ih₁ ih₂ => simp [sem, N]; exact (nullable_intersection _ _).trans (and_congr (ih₁ s) (ih₂ s))
@@ -243,6 +243,7 @@ theorem N''' (r : Expr α n) : ∀ p ∈ N r, (p.1 + p.2 : Nat) ≤ n := by
   | unit₁ => simp [N]
   | unit₂ => simp [N]; omega
   | unit => simp [N]; omega
+  | top => simp [N]; omega
   | symbol _ => simp [N]
   | plus r₁ r₂ ih₁ ih₂ =>
     intro p hp

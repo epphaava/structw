@@ -26,13 +26,40 @@ theorem derLB_unit (a : α) : derLB a (I : kLang α n) ≐ (I₁ : kLang α (n.s
   | .middle mcount _ _ => cases mcount <;> simp [kDerivatives.derLB, Derivatives.derLB, kOperators.unit, kOperators.unit₁, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, toList, Word.word_steps]
   | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kDerivatives.derLB, Derivatives.derLB, kOperators.unit, kOperators.unit₁, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, Word.word_steps]
 
-/- theorem derLB_top (a : α) : derLB a (T : kLang α n) ≐ (T - (↑₂ T ∪ ↑₃ T ) : kLang α (n.succ)) := by
+theorem derLB_top (a : α) : derLB a (T : kLang α n) ≐ (I₁ • T : kLang α (n.succ)) := by
   intro w
+  show Derivatives.derLB a (fun w => w.word_steps ≤ n) w ↔
+    Operators.concat (fun w => w.word_steps ≤ n + 1 ∧ Operators.unit₁ w) (fun w => w.word_steps ≤ n + 1) w
   match w with
-  | .left _ _ _ => simp [union, kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.matchStep, kOperators.laStep, kOperators.top, Operators.union, Operators.complement, Operators.matchStep, Operators.laStep, Word.word_steps]
-  | .middle mcount _ _ => cases mcount <;> simp [kOperators.union, kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.matchStep, kOperators.laStep, kOperators.top, Operators.union, Operators.complement, Operators.matchStep, Operators.laStep, Word.word_steps]
-  | .right mcount lacount _ => cases mcount <;> cases lacount <;> simp [kOperators.union, kOperators.complement, kDerivatives.derLB, Derivatives.derLB, kOperators.matchStep, kOperators.laStep, kOperators.top, Operators.union, Operators.complement, Operators.matchStep, Operators.laStep, Word.word_steps] <;> omega
- -/
+  | .left lb main la =>
+    simp [Derivatives.derLB, Operators.concat, Word.word_steps]
+    exact ⟨.left lb [] (main ++ la), ⟨by simp, by simp [Operators.unit₁]⟩, .left (lb.1, lb.2 ++ []) main la, by simp, [], main, by simp⟩
+  | .middle mc main la =>
+    cases mc with
+    | zero =>
+      simp [Derivatives.derLB, Operators.concat, Word.word_steps]
+      exact ⟨.right 0 0 _, by simp [Operators.unit₁], .middle 0 main la, by simp, Or.inr ⟨0, 0, rfl, rfl, rfl⟩⟩
+    | succ mc =>
+      simp [Derivatives.derLB, Operators.concat]
+      rintro x _ hx y _ (⟨_, _, _, rfl, _⟩ | ⟨m₁, m₂, h, rfl, rfl⟩)
+      · simp [Operators.unit₁] at hx
+      · cases m₁ <;> cases m₂ <;> simp [Operators.unit₁] at *
+  | .right mc lac la =>
+    cases mc with
+    | zero =>
+      cases lac with
+      | zero =>
+        simp [Derivatives.derLB, Operators.concat, Word.word_steps]
+        exact ⟨.right 0 0 la, by simp [Operators.unit₁], .right 0 0 la, by simp, 0, 0, rfl, rfl, rfl⟩
+      | succ lac =>
+        simp [Derivatives.derLB, Operators.concat]
+        rintro x _ hx y _ ⟨m₁, m₂, _, rfl, rfl⟩
+        cases m₁ <;> simp [Operators.unit₁] at hx
+    | succ mc =>
+      simp [Derivatives.derLB, Operators.concat]
+      rintro x _ hx y _ ⟨m₁, m₂, h, rfl, rfl⟩
+      cases m₁ <;> cases m₂ <;> simp [Operators.unit₁] at *
+
 
 theorem derLB_symb (a b : α) : derLB b (#a : kLang α n) ≐ (#a : kLang α (n.succ)) := by
   exact derLBLaws.derLB_symb a b
