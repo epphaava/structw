@@ -51,6 +51,14 @@ theorem la_concat_eq_la_inter (k l : kLang α n) : ▷ k • ▷ l ≐ ▷ (k �
       | succ => simp [lookahead, Operators.lookahead] at h
 
 
+-- 1 \ ▷ l = ▷ (T \ l)
+theorem neg_lookahead (l : kLang α n) : (I - ▷ l : kLang α n) ≐ ▷ (T - l) := by
+  intro w
+  match w with
+  | .left lb main la => cases main <;> simp [lookahead, Operators.lookahead, top, complement, Operators.complement, unit, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, word_steps]
+  | .middle mc main la => simp [lookahead, Operators.lookahead, top, complement, Operators.complement, unit, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, word_steps]
+  | .right mc lac la => cases mc <;> cases la <;> cases lac <;> simp [lookahead, Operators.lookahead, top, complement, Operators.complement, unit, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, word_steps]
+
 /- ==================== LB ============================ -/
 
 
@@ -93,6 +101,14 @@ theorem lb_concat_eq_lb_inter (k l : kLang α n) : ◁ k • ◁ l ≐ ◁ (k �
         | cons hd tl => exact ⟨.right 0 lac (hd :: tl), .right 0 lac (hd :: tl), h.1, h.2, 0, 0, rfl, by simp, rfl⟩
       | succ => simp [lookbehind] at h
 
+-- 1 \ ◁ l = ◁ (T \ l)
+theorem neg_lookbehind (l : kLang α n) : (I - ◁ l : kLang α n) ≐ ◁ (T - l) := by
+  intro w
+  match w with
+  | .left lb main la => cases main <;> simp [lookbehind, top, complement, Operators.complement, unit, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, word_steps]
+  | .middle mc main la => simp [lookbehind,  top, complement, Operators.complement, unit, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, word_steps]
+  | .right mc lac la => cases mc <;> cases la <;> cases lac <;> simp [lookbehind, top, complement, Operators.complement, unit, Operators.unit, Operators.union, Operators.unit₁, Operators.unit₂, word_steps] <;> intro _ <;> omega
+
 
 /- standard lookarounds -/
 
@@ -130,3 +146,75 @@ def laStd (l : kLang α n) : kLang α n := ⟨λ (w : Word α) =>
     · have := l.2 _ h; simp [word_steps] at this ⊢; omega
   | .left _ (_ :: _) _ | .middle .. | .right (_ + 1) .. => simp at h⟩
 prefix:max "▷ₛ" => laStd
+
+
+theorem lbTolbStd (l : kLang α n) : ◁ (T • l) ≐ ◁ₛ l := by
+  intro w
+  match w with
+  | .left lb main la =>
+    cases main with
+    | nil =>
+      simp [lookbehind, lbStd, concat, Operators.concat, top]
+      constructor
+      · rintro ⟨x, _, y, hy, ⟨pref, suff, h, rfl, rfl⟩ | ⟨m₁, m₂, _, rfl, rfl⟩⟩
+        · exact Or.inr ⟨pref, suff, h, hy⟩
+        · exact Or.inl ⟨m₂, hy⟩
+      · rintro (⟨lbc, h⟩ | ⟨pref, suff, hs, h⟩)
+        · have hb := l.2 _ h
+          simp [word_steps] at hb
+          exact ⟨.right (n - lbc) lbc (toList lb ++ la), by simp [word_steps]; omega, _, h, Or.inr ⟨n - lbc, lbc, by omega, rfl, rfl⟩⟩
+        · exact ⟨.middle n (lb.1, pref) (suff ++ la), by simp [word_steps], _, h, Or.inl ⟨pref, suff, hs, rfl, rfl⟩⟩
+    | cons y ys => simp [lookbehind, lbStd]
+  | .middle mc main la => simp [lookbehind, lbStd]
+  | .right mc lac la =>
+    cases mc with
+    | zero =>
+      simp [lookbehind, lbStd, concat, Operators.concat, top]
+      constructor
+      · rintro ⟨x, _, y, hy, m₁, m₂, _, rfl, rfl⟩
+        exact ⟨m₂, hy⟩
+      · intro ⟨lbc, h⟩
+        have hb := l.2 _ h
+        simp [word_steps] at hb
+        exact ⟨.right (n - (lac + lbc)) (lbc + lac) la, by simp [word_steps]; omega, _, h, n - (lac + lbc), lbc, by omega, rfl, rfl⟩
+    | succ mc => simp [lookbehind, lbStd]
+
+theorem laTolaStd (l : kLang α n) : ▷ (l • T) ≐ ▷ₛ l := by
+  intro w
+  match w with
+  | .left lb main la =>
+    cases main with
+    | nil =>
+      simp [lookahead, Operators.lookahead, laStd, concat, Operators.concat, top]
+      constructor
+      · rintro ⟨x, hx, y, _, pref, suff, h, rfl, rfl⟩
+        exact ⟨pref, suff, h, by simp at hx; exact hx⟩
+      · intro ⟨pref, suff, h, hx⟩
+        exact ⟨_, hx, _, by simp [word_steps], pref, suff, h, by simp, rfl⟩
+    | cons y ys => simp [lookahead, Operators.lookahead, laStd]
+  | .middle mc main la => simp [lookahead, Operators.lookahead, laStd]
+  | .right mc lac la =>
+    cases mc with
+    | zero =>
+      cases la with
+      | nil =>
+        simp [lookahead, Operators.lookahead, laStd, concat, Operators.concat, top, Operators.wc]
+        constructor
+        · rintro ⟨x, hx, y, _, m₁, m₂, rfl, rfl, rfl⟩
+          exact ⟨m₁, m₂, rfl, hx⟩
+        · rintro ⟨k, j, rfl, hx⟩
+          have hb := l.2 _ hx
+          simp [word_steps] at hb
+          exact ⟨_, hx, _, by simp [word_steps]; omega, k, j, rfl, rfl, rfl⟩
+      | cons z zs =>
+        simp [lookahead, Operators.lookahead, laStd, concat, Operators.concat, top]
+        constructor
+        · rintro ⟨x, hx, y, _, ⟨pref, suff, h, rfl, rfl⟩ | ⟨m₁, m₂, rfl, rfl, rfl⟩⟩
+          · exact Or.inr ⟨z, pref, suff, ⟨rfl, h⟩, by simp at hx; exact hx⟩
+          · exact Or.inl ⟨m₁, m₂, rfl, by simp at hx; exact hx⟩
+        · rintro (⟨k, j, rfl, hx⟩ | ⟨_, pref, suff, ⟨rfl, h⟩, hx⟩)
+          · have hb := l.2 _ hx
+            simp [word_steps] at hb
+            exact ⟨_, hx, _, by simp [word_steps]; omega, Or.inr ⟨k, j, rfl, by simp [toList], rfl⟩⟩
+          · exact ⟨_, hx, _, by simp [word_steps], Or.inl ⟨pref, suff, h, by simp, rfl⟩⟩
+    | succ mc => simp [lookahead, Operators.lookahead, laStd]
